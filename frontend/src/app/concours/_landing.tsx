@@ -84,11 +84,27 @@ export function ConcoursLanding({ target }: { target: 'INFIRMIER' | 'SAGE_FEMME'
               : (isAr ? 'أمام باقي المترشحين' : 'face aux autres candidats')}
           </span>
         </h1>
-        <p className={`${th.textDim} mt-4 max-w-xl mx-auto`}>
-          {isAr
-            ? 'أسئلة مختارة من أفضل امتحاناتنا التجريبية، قارن مستواك مع باقي المشاركين.'
-            : 'Des questions tirées de nos meilleurs examens blancs : comparez votre niveau à celui des autres candidats.'}
-        </p>
+        {(() => {
+          const desc = isAr ? (session?.descriptionAr || session?.descriptionFr) : session?.descriptionFr;
+          const themes = (desc || '').split('·').map((s: string) => s.trim()).filter(Boolean);
+          if (!themes.length) return (
+            <p className={`${th.textDim} mt-4 max-w-xl mx-auto`}>
+              {isAr
+                ? 'أسئلة مختارة من أفضل امتحاناتنا التجريبية، قارن مستواك مع باقي المشاركين.'
+                : 'Des questions tirées de nos meilleurs examens blancs : comparez votre niveau à celui des autres candidats.'}
+            </p>
+          );
+          return (
+            <div className="mt-5">
+              <p className={`${th.textDim} text-sm`}>{isAr ? 'محاور هذا التحدي:' : 'Thèmes de ce challenge :'}</p>
+              <div className="flex flex-wrap justify-center gap-2 mt-3">
+                {themes.map((t: string) => (
+                  <span key={t} className="px-4 py-1.5 rounded-full text-sm font-semibold text-white bg-white/10 border border-white/20">{t}</span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Chiffres */}
         <div className="flex items-center justify-center gap-8 sm:gap-12 my-10">
