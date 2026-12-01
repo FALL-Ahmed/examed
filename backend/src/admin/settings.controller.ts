@@ -64,8 +64,14 @@ export class SettingsController {
 
   @Get('features')
   async getFeatures() {
-    const fichesMemo = await this.adminService.getSetting('FICHES_MEMO_ENABLED');
-    return { fichesMemoEnabled: fichesMemo !== 'false' }; // activé par défaut
+    const [fichesMemo, residanat] = await Promise.all([
+      this.adminService.getSetting('FICHES_MEMO_ENABLED'),
+      this.adminService.getSetting('RESIDANAT_REGISTRATION_ENABLED'),
+    ]);
+    return {
+      fichesMemoEnabled: fichesMemo !== 'false',          // activé par défaut
+      residanatRegistrationEnabled: residanat !== 'false', // inscriptions Résidanat ouvertes par défaut
+    };
   }
 
   @Get('promo')

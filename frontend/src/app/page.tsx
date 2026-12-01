@@ -19,6 +19,7 @@ export default function LandingPage() {
   const { t, lang } = useLang();
   const [pricing, setPricing] = useState<any>(null);
   const [regOpen, setRegOpen] = useState(false);
+  const [residanatOpen, setResidanatOpen] = useState(true); // inscriptions Résidanat (réglage admin)
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const promoActive = promoSettings?.active ?? false;
   const promoDiscount = promoSettings?.discount ?? 30;
@@ -69,6 +70,7 @@ export default function LandingPage() {
   useEffect(() => {
     settingsApi.pricing().then((r) => setPricing(r.data)).catch(() => {});
     settingsApi.promo().then((r) => setPromoSettings(r.data)).catch(() => {});
+    settingsApi.features().then((r) => setResidanatOpen(r.data.residanatRegistrationEnabled !== false)).catch(() => {});
     loadUser().then(() => {
       const u = useAuthStore.getState().user;
       if (u) router.replace(u.role === 'ADMIN' ? '/admin' : '/dashboard');
@@ -141,7 +143,7 @@ export default function LandingPage() {
                 {regOpen && (
                   <div className="absolute z-20 mt-1 end-0 sm:end-auto sm:start-0 min-w-[15rem] bg-white rounded-md shadow-lg border border-gray-200 py-1 text-start">
                     {[
-                      { href: '/register?concours=residanat', label: lang === 'ar' ? 'مسابقة الإقامة (Résidanat)' : 'Concours de Résidanat' },
+                      ...(residanatOpen ? [{ href: '/register?concours=residanat', label: lang === 'ar' ? 'مسابقة الإقامة (Résidanat)' : 'Concours de Résidanat' }] : []),
                       { href: '/register?concours=sante', label: lang === 'ar' ? 'المسابقة الوطنية للصحة' : 'Concours de santé' },
                       { href: '/register?concours=fonction-publique', label: lang === 'ar' ? 'الوظيفة العمومية' : 'Recrutement fonction publique' },
                     ].map((o) => (
@@ -161,7 +163,7 @@ export default function LandingPage() {
 
       {/* ── Rubriques : Résidanat, Concours de santé, Fonction publique ── */}
       <div id="rubriques" className="scroll-mt-16">
-        <ConcoursCards lang={lang} />
+        <ConcoursCards lang={lang} residanatOpen={residanatOpen} />
       </div>
 
       {/* ── Chiffres clés ── */}

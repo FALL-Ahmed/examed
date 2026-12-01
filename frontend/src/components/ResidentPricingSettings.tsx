@@ -28,6 +28,7 @@ export function ResidentPricingSettings() {
       [...PRICE_FIELDS, ...PROMO_FIELDS].forEach((f) => { v[f.key] = r.data[f.key] ?? f.fallback; });
       v.RES_PROMO_ACTIVE = r.data.RES_PROMO_ACTIVE ?? 'false';
       v.RES_PROMO_INCLUDES_GROUP = r.data.RES_PROMO_INCLUDES_GROUP ?? 'false';
+      v.RESIDANAT_REGISTRATION_ENABLED = r.data.RESIDANAT_REGISTRATION_ENABLED ?? 'true'; // ouvert par défaut
       setValues(v);
     }).catch(() => {});
   }, []);
@@ -77,6 +78,12 @@ export function ResidentPricingSettings() {
     <div className="bg-card border border-sky-200 dark:border-sky-900 rounded-2xl p-6">
       <div className="flex items-center gap-2 mb-1"><Stethoscope className="w-4 h-4 text-sky-600" /><h2 className="font-semibold">Tarifs Résidanat</h2></div>
       <p className="text-xs text-muted-foreground mb-5">S'appliquent uniquement aux comptes Résident. Les tarifs infirmier, sage-femme et biologiste ne changent pas.</p>
+      <div className="mb-6">
+        {toggle('RESIDANAT_REGISTRATION_ENABLED', values.RESIDANAT_REGISTRATION_ENABLED === 'false'
+          ? 'Inscriptions Résidanat : FERMÉES (le choix « Résidanat » est masqué à l’inscription)'
+          : 'Inscriptions Résidanat : OUVERTES')}
+        <p className="text-xs text-muted-foreground mt-2">Les comptes Résident existants ne sont pas touchés : ils gardent leur accès.</p>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{PRICE_FIELDS.map(field)}</div>
       <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mt-6 mb-3">Promo Résidanat</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

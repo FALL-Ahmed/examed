@@ -73,6 +73,12 @@ export class AuthService {
     const name = (dto.fullName ?? '').trim();
     if (name.length < 3 || /^fullname$/i.test(name.replace(/\s/g, ''))) throw new BadRequestException('Nom invalide.');
 
+    // Inscriptions Résidanat ouvertes ou fermées depuis l'admin
+    if (dto.profession === 'resident') {
+      const res = await this.prisma.setting.findUnique({ where: { key: 'RESIDANAT_REGISTRATION_ENABLED' } });
+      if (res?.value === 'false') throw new BadRequestException('Les inscriptions au Résidanat sont fermées pour le moment.');
+    }
+
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) throw new BadRequestException('Email déjà utilisé');
 

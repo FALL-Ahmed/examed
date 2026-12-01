@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, Loader2, Play, RefreshCw, TrendingUp, Timer, BookOpen } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, Play, RefreshCw, TrendingUp, Timer, BookOpen, Search, X } from 'lucide-react';
 import { themesApi, attemptsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -14,7 +14,7 @@ type Sub = { id: string; name: string; order: number; _count?: { questions: numb
 type Theme = { id: string; name: string; order: number; subThemes: Sub[] };
 type Stat = { attempted: number; correct: number };
 
-const SEL_KEY = 'res_home_selection';
+const SEL_KEY = 'res_home_selection_v2';
 const COUNTS = [10, 20, 30, 50, 100];
 
 /** Case à cocher avec état « partiel » */
@@ -28,6 +28,11 @@ function Check({ checked, partial, onChange, label }: { checked: boolean; partia
     </button>
   );
 }
+
+/** Minuscules sans accents, pour la recherche */
+const norm = (s: string) => Array.from(s.normalize('NFD'))
+  .filter((c) => { const n = c.charCodeAt(0); return n < 0x300 || n > 0x36f; }) // retire les accents
+  .join('').toLowerCase();
 
 /** Pastille « fait X sur Y » */
 const Count = ({ done, total }: { done: number; total: number }) => (
@@ -48,6 +53,7 @@ export function ResidentHome() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     Promise.all([themesApi.all('fr'), attemptsApi.subThemeStats().catch(() => ({ data: [] }))])
@@ -56,12 +62,13 @@ export function ResidentHome() {
           .map((th: Theme) => ({ ...th, subThemes: [...th.subThemes].sort((a, b) => a.order - b.order) }));
         setThemes(sorted);
         setStats(Object.fromEntries((s.data as any[]).map((r) => [r.subThemeId, { attempted: r.attempted, correct: r.correct }])));
-        // Sélection mémorisée (confort) ; sinon tout est coché
+        // Modules dépliés : on voit directement les chapitres à cocher
+        setOpen(new Set(sorted.map((th) => th.id)));
+        // Sélection mémorisée (confort) ; sinon rien n'est coché, l'étudiant choisit ses chapitres
         let saved: string[] | null = null;
         try { saved = JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch {}
         const allIds = sorted.flatMap((th) => th.subThemes.map((s) => s.id));
-        const valid = (saved ?? []).filter((id) => allIds.includes(id));
-        setSelected(new Set(valid.length ? valid : allIds));
+        setSelected(new Set((saved ?? []).filter((id) => allIds.includes(id))));
       })
       .catch(() => setError('Impossible de charger les chapitres.'))
       .finally(() => setLoading(false));
@@ -135,7 +142,7 @@ export function ResidentHome() {
         <button onClick={start} disabled={!effectiveCount || starting}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">
           {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-          Commencer {effectiveCount ? `${effectiveCount} question${effectiveCount > 1 ? 's' : ''}` : ''}
+          {selected.size === 0 ? 'Cochez au moins un chapitre' : `Commencer ${effectiveCount ? `${effectiveCount} question${effectiveCount > 1 ? 's' : ''}` : ''}`}
         </button>
       </div>
       {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
@@ -143,8 +150,22 @@ export function ResidentHome() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
         {/* Chapitres */}
         <section className="bg-card border border-border rounded-xl overflow-hidden">
-          <h2 className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">Chapitres</h2>
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Chapitres <span className="normal-case tracking-normal font-semibold text-sky-700">· {selected.size} coché{selected.size > 1 ? 's' : ''}</span>
+            </h2>
+            {selected.size > 0 && (
+              <button type="button" onClick={() => setSelected(new Set())} className="text-xs font-semibold text-gray-500 hover:text-red-600">Tout décocher</button>
+            )}
+          </div>
           <div className="p-3 space-y-2">
+            <p className="text-sm text-muted-foreground px-1">Cochez un ou plusieurs chapitres (de n’importe quel module), puis lancez la série.</p>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un chapitre (ex. diabète, asthme…)"
+                className="w-full ps-9 pe-9 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
+              {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer" className="absolute end-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
+            </div>
             <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border">
               <Check checked={allOn} partial={!allOn && someOn} onChange={() => toggle(allIds)} label="Tout" />
               <span className="flex-1 font-semibold">Tout le programme</span>
@@ -152,9 +173,12 @@ export function ResidentHome() {
             </div>
 
             {themes.map((th) => {
+              const q = norm(query.trim());
+              const visible = q ? th.subThemes.filter((s) => norm(s.name).includes(q)) : th.subThemes;
+              if (q && !visible.length) return null;
               const ids = th.subThemes.map((s) => s.id);
               const on = ids.filter((id) => selected.has(id)).length;
-              const isOpen = open.has(th.id);
+              const isOpen = open.has(th.id) || !!q;
               return (
                 <div key={th.id} className="rounded-lg border border-border overflow-hidden">
                   <div className="flex items-center gap-3 px-3 py-2.5 bg-secondary/60">
@@ -169,7 +193,8 @@ export function ResidentHome() {
                   </div>
                   {isOpen && (
                     <ul>
-                      {th.subThemes.map((s, k) => {
+                      {visible.map((s) => {
+                        const k = th.subThemes.indexOf(s);
                         const t = total(s), d = done(s), ok = Math.min(stats[s.id]?.correct ?? 0, d);
                         return (
                           <li key={s.id} className="relative flex items-center gap-3 px-3 py-2 border-t border-border/70 hover:bg-secondary/40">

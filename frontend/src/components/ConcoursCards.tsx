@@ -31,10 +31,10 @@ function PublicBanner() {
   );
 }
 
-type Card = { key: string; title: string; desc: string; banner: React.ReactNode; primary: { label: string; href: string }; secondary?: { label: string; href: string }; soon?: boolean };
+type Card = { key: string; title: string; desc: string; banner: React.ReactNode; primary: { label: string; href: string }; secondary?: { label: string; href: string }; soon?: boolean; closed?: boolean };
 
 /** Rubriques de l'accueil (style « catalogue d'examens ») : Résidanat en premier */
-export function ConcoursCards({ lang }: { lang: 'fr' | 'ar' }) {
+export function ConcoursCards({ lang, residanatOpen = true }: { lang: 'fr' | 'ar'; residanatOpen?: boolean }) {
   const ar = lang === 'ar';
   const cards: Card[] = [
     {
@@ -45,7 +45,9 @@ export function ConcoursCards({ lang }: { lang: 'fr' | 'ar' }) {
         : 'Plus de 8 000 QCM corrigés et commentés, répartis en 3 modules : sciences fondamentales, pathologie médicale et pathologie chirurgicale. Contenu en français.',
       banner: <img src="/images/concours/residanat.jpg" alt="" className="w-full h-full object-cover" />,
       primary: { label: ar ? 'اكتشف' : 'Découvrir', href: '/residanat' },
-      secondary: { label: ar ? 'سجّل' : "S'inscrire", href: '/register?concours=residanat' },
+      // Inscriptions fermées depuis l'admin : on garde « Découvrir », sans bouton d'inscription
+      secondary: residanatOpen ? { label: ar ? 'سجّل' : "S'inscrire", href: '/register?concours=residanat' } : undefined,
+      closed: !residanatOpen,
     },
     {
       key: 'sante',
@@ -78,6 +80,7 @@ export function ConcoursCards({ lang }: { lang: 'fr' | 'ar' }) {
               <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2 flex-wrap">
                 {c.title}
                 {c.soon && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">{ar ? 'قريباً' : 'Bientôt'}</span>}
+                {c.closed && <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{ar ? 'التسجيل مغلق حالياً' : 'Inscriptions fermées'}</span>}
               </h3>
               <p className="mt-2 text-sm text-gray-600 leading-relaxed flex-1">{c.desc}</p>
               <div className="mt-4 inline-flex self-start rounded-md overflow-hidden border border-gray-300 text-sm font-medium">

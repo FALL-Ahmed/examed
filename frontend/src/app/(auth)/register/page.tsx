@@ -62,9 +62,13 @@ function RegisterContent() {
   // (?profil=resident, ancien lien de la page /residanat, équivaut à ?concours=residanat)
   // « Recrutement fonction publique » propose les mêmes profils que le concours de santé
   const concoursParam = searchParams.get('concours') ?? (searchParams.get('profil') === 'resident' ? 'residanat' : null);
-  const concours = concoursParam === 'fonction-publique' ? 'sante' : concoursParam;
+  const concoursAsked = concoursParam === 'fonction-publique' ? 'sante' : concoursParam;
+  // Inscriptions Résidanat ouvertes/fermées depuis l'admin : si fermées, on propose les profils du concours de santé
+  const [resOpen, setResOpen] = useState(true);
+  const residanatClosed = !resOpen && concoursAsked === 'residanat';
+  const concours = residanatClosed ? 'sante' : concoursAsked;
   const [form, setForm] = useState({
-    firstName: '', lastName: '', email: '', password: '', profession: concours === 'residanat' ? 'resident' : '', phone: '',
+    firstName: '', lastName: '', email: '', password: '', profession: concoursAsked === 'residanat' ? 'resident' : '', phone: '',
   });
   const [showPwd, setShowPwd] = useState(false);
   const [formError, setFormError] = useState('');
@@ -95,6 +99,12 @@ function RegisterContent() {
 
   useEffect(() => {
     freemiumApi.status().then((r) => setFreemium(r.data)).catch(() => {});
+    settingsApi.features().then((r) => {
+      if (r.data.residanatRegistrationEnabled === false) {
+        setResOpen(false);
+        setForm((f) => (f.profession === 'resident' ? { ...f, profession: '' } : f));
+      }
+    }).catch(() => {});
     settingsApi.whatsapp().then((r) => setWaPhone(r.data.phone)).catch(() => {});
     settingsApi.operators().then((r) => {
       const map: Record<string, string> = {};
@@ -479,13 +489,18 @@ function RegisterContent() {
 
               <div id="field-profession">
                 <label className={labelClass}>{isAr ? 'المهنة' : 'Profession'} <span className="text-red-400">*</span></label>
+                {residanatClosed && (
+                  <p className="mt-1 mb-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    {isAr ? 'التسجيل في مسابقة الإقامة مغلق حالياً. يمكنك التسجيل في مسابقة الصحة.' : 'Les inscriptions au Résidanat sont fermées pour le moment. Vous pouvez vous inscrire pour le concours de santé.'}
+                  </p>
+                )}
                 <div className={`grid ${concours === 'residanat' ? 'grid-cols-1' : concours === 'sante' ? 'grid-cols-3' : 'grid-cols-2'} gap-3 mt-1`}>
                   {[
                     { value: 'etudiant_infirmier', fr: 'Infirmier(e)', ar: 'ممرض / ممرضة', icon: '🏥', active: 'border-indigo-500 bg-indigo-50 text-indigo-700' },
                     { value: 'sage_femme',          fr: 'Sage-femme',  ar: 'قابلة',         icon: '👶', active: 'border-pink-500 bg-pink-50 text-pink-700' },
                     { value: 'biologiste',          fr: 'Biologiste',  ar: 'بيولوجي',       icon: '🔬', active: 'border-emerald-500 bg-emerald-50 text-emerald-700' },
                     { value: 'resident',            fr: 'Résidanat',   ar: 'الإقامة (Résidanat)', icon: '🩺', active: 'border-sky-500 bg-sky-50 text-sky-700' },
-                  ].filter((p) => concours === 'residanat' ? p.value === 'resident' : concours === 'sante' ? p.value !== 'resident' : true).map((p) => (
+                  ].filter((p) => (p.value !== 'resident' || resOpen) && (concours === 'residanat' ? p.value === 'resident' : concours === 'sante' ? p.value !== 'resident' : true)).map((p) => (
                     <button key={p.value} type="button" onClick={() => set('profession', p.value)}
                       className={`flex flex-col items-center gap-2 py-4 px-3 rounded-2xl border-2 font-semibold text-sm transition
                         ${form.profession === p.value ? p.active : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50'}`}>
