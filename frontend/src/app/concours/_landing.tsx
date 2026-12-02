@@ -72,37 +72,36 @@ export function ConcoursLanding({ target }: { target: 'INFIRMIER' | 'SAGE_FEMME'
         <p className={`${th.accentText} text-sm font-bold uppercase tracking-widest mb-3`}>
           🎓 {isAr ? CHALLENGE_TITLE.ar : CHALLENGE_TITLE.fr} · {isAr ? (target === 'SAGE_FEMME' ? 'قابلة' : 'ممرض') : prof.fr}
         </p>
-        <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
-          {WINNERS_COUNT > 0
-            ? (isAr
-              ? <>أفضل {WINNERS_COUNT} من {prof.ar} يربحون</>
-              : <>Les {WINNERS_COUNT} meilleurs {target === 'SAGE_FEMME' ? 'sages-femmes' : 'infirmiers'} gagnent</>)
-            : (isAr ? 'اختبر مستواك' : 'Testez votre niveau')}
-          <span className="block mt-2" style={{ background: th.headline, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', paddingBottom: '0.1em' }}>
-            {WINNERS_COUNT > 0
-              ? (isAr ? 'اشتراك Premium مجاني' : 'un abonnement Premium gratuit')
-              : (isAr ? 'أمام باقي المترشحين' : 'face aux autres candidats')}
-          </span>
-        </h1>
         {(() => {
           const desc = isAr ? (session?.descriptionAr || session?.descriptionFr) : session?.descriptionFr;
           const themes = (desc || '').split('·').map((s: string) => s.trim()).filter(Boolean);
-          if (!themes.length) return (
-            <p className={`${th.textDim} mt-4 max-w-xl mx-auto`}>
-              {isAr
-                ? 'أسئلة مختارة من أفضل امتحاناتنا التجريبية، قارن مستواك مع باقي المشاركين.'
-                : 'Des questions tirées de nos meilleurs examens blancs : comparez votre niveau à celui des autres candidats.'}
-            </p>
+          if (WINNERS_COUNT === 0 && themes.length) return (
+            <h1 className="flex flex-col items-center gap-3 sm:gap-4 mt-2">
+              {themes.map((t: string) => (
+                <span key={t} className="text-3xl sm:text-5xl font-black leading-tight" style={{ background: th.headline, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', paddingBottom: '0.1em' }}>{t}</span>
+              ))}
+            </h1>
           );
           return (
-            <div className="mt-5">
-              <p className={`${th.textDim} text-sm`}>{isAr ? 'محاور هذا التحدي:' : 'Thèmes de ce challenge :'}</p>
-              <div className="flex flex-wrap justify-center gap-2 mt-3">
-                {themes.map((t: string) => (
-                  <span key={t} className="px-4 py-1.5 rounded-full text-sm font-semibold text-white bg-white/10 border border-white/20">{t}</span>
-                ))}
-              </div>
-            </div>
+            <>
+              <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
+                {WINNERS_COUNT > 0
+                  ? (isAr
+                    ? <>أفضل {WINNERS_COUNT} من {prof.ar} يربحون</>
+                    : <>Les {WINNERS_COUNT} meilleurs {target === 'SAGE_FEMME' ? 'sages-femmes' : 'infirmiers'} gagnent</>)
+                  : (isAr ? 'اختبر مستواك' : 'Testez votre niveau')}
+                <span className="block mt-2" style={{ background: th.headline, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', paddingBottom: '0.1em' }}>
+                  {WINNERS_COUNT > 0
+                    ? (isAr ? 'اشتراك Premium مجاني' : 'un abonnement Premium gratuit')
+                    : (isAr ? 'أمام باقي المترشحين' : 'face aux autres candidats')}
+                </span>
+              </h1>
+              <p className={`${th.textDim} mt-4 max-w-xl mx-auto`}>
+                {isAr
+                  ? 'أسئلة مختارة من أفضل امتحاناتنا التجريبية، قارن مستواك مع باقي المشاركين.'
+                  : 'Des questions tirées de nos meilleurs examens blancs : comparez votre niveau à celui des autres candidats.'}
+              </p>
+            </>
           );
         })()}
 
