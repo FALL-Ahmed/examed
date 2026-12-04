@@ -70,10 +70,11 @@ export function ConcoursCards({ lang, residanatOpen = true }: { lang: 'fr' | 'ar
       secondary: { label: ar ? 'سجّل' : "S'inscrire", href: '/register?concours=fonction-publique' },
     },
   ];
+  const shown = cards.filter((c) => !c.closed); // Résidanat masqué quand les inscriptions sont fermées (admin)
   return (
     <section className="py-14 px-6 lg:px-10 bg-slate-50 border-b border-gray-100">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
-        {cards.map((c) => (
+      <div className={`mx-auto grid grid-cols-1 gap-6 ${shown.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'max-w-6xl md:grid-cols-3'}`}>
+        {shown.map((c) => (
           <div key={c.key} className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col">
             <div className="h-28 bg-gray-100 overflow-hidden">{c.banner}</div>
             <div className="p-5 flex flex-col flex-1">

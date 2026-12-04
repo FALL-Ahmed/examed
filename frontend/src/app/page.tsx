@@ -19,7 +19,7 @@ export default function LandingPage() {
   const { t, lang } = useLang();
   const [pricing, setPricing] = useState<any>(null);
   const [regOpen, setRegOpen] = useState(false);
-  const [residanatOpen, setResidanatOpen] = useState(true); // inscriptions Résidanat (réglage admin)
+  const [residanatOpen, setResidanatOpen] = useState(false); // inscriptions Résidanat (réglage admin) — masqué tant que non confirmé
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const promoActive = promoSettings?.active ?? false;
   const promoDiscount = promoSettings?.discount ?? 30;
@@ -127,8 +127,8 @@ export default function LandingPage() {
             </h1>
             <p className="mt-3 text-gray-600 text-base md:text-lg">
               {lang === 'ar'
-                ? 'بنوك أسئلة مصحّحة ومعلّق عليها للإقامة ومسابقات الصحة والوظيفة العمومية في موريتانيا.'
-                : 'Des banques de QCM corrigés et commentés pour le Résidanat, les concours de santé et la fonction publique en Mauritanie.'}
+                ? (residanatOpen ? 'بنوك أسئلة مصحّحة ومعلّق عليها للإقامة ومسابقات الصحة والوظيفة العمومية في موريتانيا.' : 'بنوك أسئلة مصحّحة ومعلّق عليها لمسابقات الصحة والوظيفة العمومية في موريتانيا.')
+                : (residanatOpen ? 'Des banques de QCM corrigés et commentés pour le Résidanat, les concours de santé et la fonction publique en Mauritanie.' : 'Des banques de QCM corrigés et commentés pour les concours de santé et la fonction publique en Mauritanie.')}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a href="#rubriques"
@@ -303,9 +303,11 @@ export default function LandingPage() {
           <SectionHead center kicker={t('landing.pricing.badge')} title={t('landing.pricing.h2')} />
           <p className="-mt-4 mb-8 text-center text-sm text-gray-600">
             {lang === 'ar' ? 'هذه العروض خاصة بالمسابقة الوطنية للصحة. ' : 'Formules du concours national de santé. '}
-            <Link href="/residanat#tarifs" className="font-semibold text-violet-700 hover:underline">
-              {lang === 'ar' ? 'عروض مسابقة الإقامة ←' : 'Tarifs du Résidanat →'}
-            </Link>
+            {residanatOpen && (
+              <Link href="/residanat#tarifs" className="font-semibold text-violet-700 hover:underline">
+                {lang === 'ar' ? 'عروض مسابقة الإقامة ←' : 'Tarifs du Résidanat →'}
+              </Link>
+            )}
           </p>
 
           <div className="mb-8 rounded-lg px-6 py-7 text-center text-white" style={{ background: 'linear-gradient(135deg,#b91c1c 0%,#dc2626 40%,#f97316 100%)' }}>
@@ -475,7 +477,7 @@ export default function LandingPage() {
               <span>{t('landing.footer.tagline')}</span>
             </div>
             <div className="flex items-center gap-5">
-              <Link href="/residanat" className="hover:text-gray-900 transition">Résidanat</Link>
+              {residanatOpen && <Link href="/residanat" className="hover:text-gray-900 transition">Résidanat</Link>}
               <Link href="/login" className="hover:text-gray-900 transition">{t('landing.footer.login')}</Link>
               <Link href="/register" className="hover:text-gray-900 transition">{t('landing.footer.register')}</Link>
             </div>
