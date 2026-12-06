@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   BookOpen, Stethoscope, ArrowRight, CheckCircle2, ChevronDown, FlaskConical, HeartPulse, Scissors,
   Target, Zap, Lightbulb, Trophy, RefreshCw,
@@ -8,7 +9,7 @@ import {
 import { useLang } from '@/components/LanguageProvider';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import { publicApi, settingsApi } from '@/lib/api';
-import { computePrices, type PromoSettings } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 
 // Page publique du Résidanat : bilingue (comme l'accueil), contenu des QCM en français uniquement.
 const MODULE_ICONS = [FlaskConical, HeartPulse, Scissors];
@@ -24,7 +25,10 @@ export default function ResidanatPage() {
   const [pricing, setPricing] = useState<any>(null);
   const [promo, setPromo] = useState<PromoSettings | null>(null);
 
+  const router = useRouter();
   useEffect(() => {
+    // Inscriptions Résidanat fermées (switch admin) → la page publique n'est plus accessible
+    settingsApi.features().then((r) => { if (r.data.residanatRegistrationEnabled === false) router.replace('/'); }).catch(() => {});
     publicApi.themes('fr', 'RESIDENT').then((r) => setModules(r.data)).catch(() => {});
     settingsApi.pricing('resident').then((r) => setPricing(r.data)).catch(() => {});
     settingsApi.promo('resident').then((r) => setPromo(r.data)).catch(() => {});
@@ -202,12 +206,12 @@ export default function ResidanatPage() {
               </p>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+          <div className={`grid grid-cols-1 gap-5 items-start ${SHOW_PACK_SPECIAL ? 'md:grid-cols-3' : 'md:grid-cols-2 max-w-3xl mx-auto'}`}>
             {[
               { plan: 'SOLO_1M', name: tr('Solo', 'فردي'), sub: tr('Accès pendant 6 mois', 'وصول لمدة 6 أشهر'), price: prices.solo, base: prices.soloPct ? prices.soloBase : null, best: false },
               { plan: 'CONCOURS', name: tr('Pack spécial', 'باك خاص'), sub: tr("Jusqu'au concours · 1 an minimum", 'حتى المسابقة · سنة على الأقل'), price: concours, base: null, best: true },
               { plan: 'GROUP', name: tr(`Groupe de ${groupMin}`, `مجموعة من ${groupMin}`), sub: tr(`${prices.groupPerPerson} MRU par personne`, `${prices.groupPerPerson} أوقية للشخص`), price: prices.group, base: prices.groupPct ? prices.groupBase : null, best: false },
-            ].map((p) => (
+            ].filter((p) => SHOW_PACK_SPECIAL || p.plan !== 'CONCOURS').map((p) => (
               <div key={p.plan} className={`relative rounded-3xl bg-white p-6 border-2 ${p.best ? 'border-sky-500 shadow-xl shadow-sky-100' : 'border-gray-200'}`}>
                 {p.best && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-600 text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">⭐ {tr('Recommandé', 'موصى به')}</span>}
                 <p className="font-extrabold text-gray-900 text-lg">{p.name}</p>

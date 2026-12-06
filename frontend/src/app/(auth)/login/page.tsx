@@ -6,7 +6,7 @@ import Cookies from 'js-cookie';
 import { useAuthStore } from '@/lib/auth-store';
 import { useLang } from '@/components/LanguageProvider';
 import { BookOpen, Eye, EyeOff, Loader2, Stethoscope, Activity, Shield, Users, Smartphone, UserCheck } from 'lucide-react';
-import { authApi, freemiumApi } from '@/lib/api';
+import { authApi, freemiumApi, settingsApi } from '@/lib/api';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 
@@ -25,6 +25,9 @@ export default function LoginPage() {
   // Campagne d'essai gratuit ouverte → bouton mis en avant sous le formulaire
   const [freemiumOpen, setFreemiumOpen] = useState(false);
   useEffect(() => { freemiumApi.status().then((r) => setFreemiumOpen(!!r.data.open)).catch(() => {}); }, []);
+  // Inscriptions Résidanat (switch admin) : profil « Résidanat » masqué tant que non confirmé ouvert
+  const [residanatOpen, setResidanatOpen] = useState(false);
+  useEffect(() => { settingsApi.features().then((r) => setResidanatOpen(r.data.residanatRegistrationEnabled !== false)).catch(() => {}); }, []);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
@@ -379,7 +382,7 @@ export default function LoginPage() {
                       { value: 'sage_femme',          label: 'Sage-femme',  icon: '👶', active: 'border-pink-500 bg-pink-50 text-pink-700' },
                       { value: 'biologiste',          label: 'Biologiste',  icon: '🔬', active: 'border-emerald-500 bg-emerald-50 text-emerald-700' },
                       { value: 'resident',            label: 'Résidanat', icon: '🩺', active: 'border-sky-500 bg-sky-50 text-sky-700' },
-                    ].map((p) => (
+                    ].filter((p) => p.value !== 'resident' || residanatOpen).map((p) => (
                       <button key={p.value} type="button" onClick={() => setSetupProfession(p.value)}
                         className={`flex-1 flex flex-col items-center gap-1.5 py-3 rounded-xl border text-sm font-semibold transition ${
                           setupProfession === p.value ? p.active : 'border-border bg-secondary text-muted-foreground hover:border-primary/50'

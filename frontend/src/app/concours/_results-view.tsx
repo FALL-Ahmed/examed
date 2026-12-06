@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useLang } from '@/components/LanguageProvider';
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Trophy } from 'lucide-react';
 import { settingsApi } from '@/lib/api';
-import { computePrices, type PromoSettings } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 import { ConcoursShell, WINNERS_COUNT, concoursTheme, fmtDate, fmtTime, toNote20 } from './_shared';
 
 // Après le résultat : prix de l'offre en cours + inscription
@@ -24,7 +24,7 @@ function PromoCta({ isAr, card, th }: { isAr: boolean; card: string; th: ReturnT
     { label: isAr ? 'باك خاص · حتى المسابقة' : "Pack spécial · jusqu'au concours", price: pricing.concours?.price ?? 1000, base: 1500, pct: 1, href: '/register?plan=CONCOURS', // 1500 barré : affichage uniquement
       badge: isAr ? '⭐ موصى به' : '⭐ Recommandé' },
     { label: isAr ? `باك الأصدقاء (${groupSize})` : `Pack Amis (${groupSize})`, price: prices.group, base: prices.groupBase, pct: prices.groupPct, href: '/register?plan=GROUP' },
-  ];
+  ].filter((p) => SHOW_PACK_SPECIAL || !p.href.endsWith('CONCOURS'));
 
   return (
     <div className={card}>

@@ -9,7 +9,7 @@ import {
   GraduationCap, ArrowRight, Target, Users, Clock, FileText, ClipboardList, Trophy, Stethoscope, ChevronDown, Languages,
 } from 'lucide-react';
 import { settingsApi } from '@/lib/api';
-import { computePrices, type PromoSettings } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import { ConcoursCards } from '@/components/ConcoursCards';
 
@@ -347,7 +347,7 @@ export default function LandingPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <div className={`grid grid-cols-1 gap-4 items-stretch ${SHOW_PACK_SPECIAL ? 'md:grid-cols-3' : 'md:grid-cols-2 max-w-3xl mx-auto'}`}>
 
             {/* Solo */}
             <div className="flex flex-col bg-white rounded-lg border border-gray-200 p-6">
@@ -368,7 +368,8 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            {/* Pack spécial jusqu'au concours (recommandé) */}
+            {/* Pack spécial jusqu'au concours — masqué tant que SHOW_PACK_SPECIAL = false (lib/promo.ts) */}
+            {SHOW_PACK_SPECIAL && (
             <div className="relative flex flex-col bg-white rounded-lg border-2 border-violet-600 p-6">
               <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">
                 {lang === 'ar' ? 'موصى به' : 'Recommandé'}
@@ -388,6 +389,7 @@ export default function LandingPage() {
                 {t('landing.pricing.start')}
               </Link>
             </div>
+            )}
 
             {/* Pack Amis */}
             <div className="flex flex-col bg-white rounded-lg border border-gray-200 p-6">

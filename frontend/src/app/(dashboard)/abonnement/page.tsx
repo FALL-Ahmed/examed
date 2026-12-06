@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { paymentsApi, settingsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth-store';
 import { useLang } from '@/components/LanguageProvider';
-import { computePrices } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL } from '@/lib/promo';
 import {
   ArrowLeft, Check, CheckCheck, CheckCircle2, Clock, Copy, Crown, Loader2, MessageCircle, Minus, Plus, Upload, Users, X,
 } from 'lucide-react';
@@ -31,7 +31,7 @@ export default function AbonnementPage() {
   const [waPhone, setWaPhone] = useState<string | null>(null);
   const [pending, setPending] = useState(false); // paiement déjà envoyé, en attente de validation
 
-  const [plan, setPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>('CONCOURS');
+  const [plan, setPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(SHOW_PACK_SPECIAL ? 'CONCOURS' : 'SOLO_1M');
   const [groupSize, setGroupSize] = useState(3);
   const [emails, setEmails] = useState('');
   const [operator, setOperator] = useState('');
@@ -204,7 +204,7 @@ export default function AbonnementPage() {
             </div>
           </div>
         )}
-        <div className="grid sm:grid-cols-3 gap-3 mt-4">
+        <div className={`grid ${SHOW_PACK_SPECIAL ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 mt-4`}>
           <button type="button" onClick={() => setPlan('SOLO_1M')}
             className={`relative text-start rounded-2xl border-2 p-5 transition ${plan === 'SOLO_1M' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
             <p className="font-bold">Solo</p>
@@ -217,8 +217,8 @@ export default function AbonnementPage() {
             {plan === 'SOLO_1M' && <span className="absolute top-4 end-4 w-5 h-5 rounded-full bg-primary flex items-center justify-center"><Check className="w-3 h-3 text-white" /></span>}
           </button>
 
-          {/* Pack spécial jusqu'au concours (recommandé) */}
-          <button type="button" onClick={() => setPlan('CONCOURS')}
+          {/* Pack spécial jusqu'au concours (recommandé) — masqué tant que SHOW_PACK_SPECIAL = false */}
+          {SHOW_PACK_SPECIAL && <button type="button" onClick={() => setPlan('CONCOURS')}
             className={`relative text-start rounded-2xl border-2 p-5 transition ${plan === 'CONCOURS' ? 'border-amber-500 bg-amber-50' : 'border-amber-300 hover:border-amber-400'}`}>
             <span className="absolute -top-2.5 start-4 text-[11px] font-bold bg-amber-400 text-gray-900 px-2 py-0.5 rounded-full">⭐ {t('Recommandé', 'موصى به')}</span>
             <p className="font-bold">{t('Pack spécial', 'باك خاص')}</p>
@@ -228,7 +228,7 @@ export default function AbonnementPage() {
               <span className="text-3xl font-black tabular-nums">{fmt(concoursPrice)}</span> <span className="text-sm font-semibold">MRU</span>
             </p>
             {plan === 'CONCOURS' && <span className="absolute top-4 end-4 w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center"><Check className="w-3 h-3 text-white" /></span>}
-          </button>
+          </button>}
 
           <div role="button" tabIndex={0} onClick={() => setPlan('GROUP')} onKeyDown={(e) => e.key === 'Enter' && setPlan('GROUP')}
             className={`relative text-start rounded-2xl border-2 p-5 transition cursor-pointer ${plan === 'GROUP' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>

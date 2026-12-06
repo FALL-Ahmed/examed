@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, ArrowRight, CheckCircle2, XCircle, ChevronRight, Star, Zap, Users, BookOpenCheck, BarChart3, RotateCcw } from 'lucide-react';
 import { publicApi, settingsApi } from '@/lib/api';
-import { computePrices, type PromoSettings } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -208,7 +208,7 @@ function FreeTrialContent() {
       badge: isAr ? '🎁 ادفع لـ 2، وتعالوا 3' : '🎁 Payez pour 2, venez à 3',
       sub: `${groupPerP} MRU / ${isAr ? 'شخص' : 'personne'}`,
     },
-  ];
+  ].filter((p) => SHOW_PACK_SPECIAL || !p.href.endsWith('CONCOURS'));
 
   const features = isAr ? FEATURES_AR : FEATURES_FR;
 
@@ -271,7 +271,7 @@ function FreeTrialContent() {
         </p>
         {plans.map((plan, i) => (
           <Link key={i} href={plan.href}
-            className={`flex items-center justify-between px-3 py-2.5 rounded-xl border-2 transition hover:border-violet-400 hover:bg-violet-50 ${i === 1 ? 'border-violet-300 bg-violet-50/50' : 'border-gray-100'}`}>
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl border-2 transition hover:border-violet-400 hover:bg-violet-50 ${plan.href.endsWith('CONCOURS') ? 'border-violet-300 bg-violet-50/50' : 'border-gray-100'}`}>
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="text-sm font-bold text-gray-900">{plan.label}</p>
@@ -393,7 +393,7 @@ function FreeTrialContent() {
             </div>
             <div className="space-y-2.5 mb-5">
               {plans.map((plan, i) => (
-                <div key={i} className={`flex items-center justify-between px-4 py-3 rounded-2xl border-2 ${i === 1 ? 'border-violet-400 bg-violet-50' : 'border-gray-100 bg-gray-50'}`}>
+                <div key={i} className={`flex items-center justify-between px-4 py-3 rounded-2xl border-2 ${plan.href.endsWith('CONCOURS') ? 'border-violet-400 bg-violet-50' : 'border-gray-100 bg-gray-50'}`}>
                   <div>
                     <p className="text-sm font-bold text-gray-900">{plan.label}</p>
                     <p className="text-xs text-gray-400">{plan.sub}</p>

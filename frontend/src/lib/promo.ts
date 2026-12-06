@@ -2,6 +2,11 @@
 // Promo générale : prix fixes si l'admin les a saisis, sinon pourcentage arrondi à la centaine.
 // Promo biologiste : pourcentage uniquement, prioritaire pour un biologiste quand elle est active.
 
+// Offre « Pack spécial · jusqu'au concours » (plan CONCOURS) : masquée partout tant que false
+// (accueil, inscription, /abonnement, résultats concours, essai gratuit, page Résidanat).
+// Remettre à true pour la réafficher — elle redevient alors le plan sélectionné par défaut.
+export const SHOW_PACK_SPECIAL = false;
+
 export interface PromoSettings {
   active: boolean;
   discount: number;

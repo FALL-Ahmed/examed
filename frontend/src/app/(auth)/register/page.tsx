@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { authApi, settingsApi, freemiumApi } from '@/lib/api';
 import { useLang } from '@/components/LanguageProvider';
-import { computePrices } from '@/lib/promo';
+import { computePrices, SHOW_PACK_SPECIAL } from '@/lib/promo';
 import { BookOpen, Loader2, Eye, EyeOff, Copy, CheckCheck, Upload, X, MessageCircle, Gift, Crown } from 'lucide-react';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 
@@ -78,7 +78,7 @@ function RegisterContent() {
   const [promoSettings, setPromoSettings] = useState<{ active: boolean; discount: number; endDate?: string | null; includesGroup?: boolean; bio?: { active: boolean; discount: number; endDate?: string | null; includesGroup?: boolean } } | null>(null);
   const planParam = searchParams.get('plan');
   const [selectedPlan, setSelectedPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(
-    planParam === 'GROUP' ? 'GROUP' : planParam === 'SOLO_1M' ? 'SOLO_1M' : 'CONCOURS'
+    planParam === 'GROUP' ? 'GROUP' : planParam === 'SOLO_1M' || !SHOW_PACK_SPECIAL ? 'SOLO_1M' : 'CONCOURS'
   );
   const [groupSize, setGroupSize] = useState(3);
   const [groupEmailsText, setGroupEmailsText] = useState('');
@@ -571,8 +571,8 @@ function RegisterContent() {
                 )}
               </button>
 
-              {/* Pack spécial jusqu'au concours (recommandé) */}
-              <button type="button" onClick={() => { setSelectedPlan('CONCOURS'); gtrack('register_plan_selected', { plan: 'CONCOURS' }); }}
+              {/* Pack spécial jusqu'au concours (recommandé) — masqué tant que SHOW_PACK_SPECIAL = false */}
+              {SHOW_PACK_SPECIAL && <button type="button" onClick={() => { setSelectedPlan('CONCOURS'); gtrack('register_plan_selected', { plan: 'CONCOURS' }); }}
                 className={`relative w-full flex items-center justify-between p-4 pt-5 rounded-2xl border-2 transition-all text-left
                   ${selectedPlan === 'CONCOURS' ? 'border-amber-500 bg-amber-50' : 'border-amber-300 bg-white hover:border-amber-400'}`}>
                 <span className="absolute -top-2.5 left-4 bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
@@ -589,7 +589,7 @@ function RegisterContent() {
                 {selectedPlan === 'CONCOURS' && (
                   <div className="absolute top-3 right-3 w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center">{checkIcon}</div>
                 )}
-              </button>
+              </button>}
 
               {/* Groupe */}
               <button type="button" onClick={() => { setSelectedPlan('GROUP'); gtrack('register_plan_selected', { plan: 'GROUP' }); }}
