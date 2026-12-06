@@ -54,7 +54,7 @@ export default function LoginPage() {
   useEffect(() => { setMounted(true); }, []);
 
   const STATS = [
-    { value: '600+', label: t('login.stat1') },
+    { value: '4 400+', label: t('login.stat1') },
     { value: '50+',  label: t('login.stat2') },
     { value: '24/7', label: t('login.stat3') },
   ];
