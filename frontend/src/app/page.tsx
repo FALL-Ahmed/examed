@@ -391,8 +391,13 @@ export default function LandingPage() {
             </div>
             )}
 
-            {/* Pack Amis */}
-            <div className="flex flex-col bg-white rounded-lg border border-gray-200 p-6">
+            {/* Pack Amis — recommandé tant que le Pack spécial est masqué */}
+            <div className={`relative flex flex-col bg-white rounded-lg p-6 ${SHOW_PACK_SPECIAL ? 'border border-gray-200' : 'border-2 border-violet-600'}`}>
+              {!SHOW_PACK_SPECIAL && (
+                <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">
+                  {lang === 'ar' ? 'موصى به' : 'Recommandé'}
+                </span>
+              )}
               <Users className="w-6 h-6 text-violet-700 mb-4" />
               <h3 className="font-bold text-lg text-gray-900">{t('landing.pricing.group.name')}</h3>
               <p className="text-gray-500 text-sm">{lang === 'ar' ? 'لمدة 6 أشهر' : 'Accès pendant 6 mois'}</p>
@@ -418,7 +423,7 @@ export default function LandingPage() {
                 </p>
               </div>
               <Link href="/register?plan=GROUP"
-                className="block w-full text-center py-2.5 rounded-md font-semibold text-sm text-violet-700 border border-violet-600 hover:bg-violet-50 transition">
+                className={`block w-full text-center py-2.5 rounded-md font-semibold text-sm transition ${SHOW_PACK_SPECIAL ? 'text-violet-700 border border-violet-600 hover:bg-violet-50' : 'text-white bg-violet-600 hover:bg-violet-700'}`}>
                 {t('landing.pricing.group.create')}
               </Link>
             </div>
