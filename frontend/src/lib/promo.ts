@@ -35,11 +35,12 @@ export function computePrices(opts: {
   const solo = active ? fixedSolo ?? byPercent(soloBase) : soloBase;
   const group = onGroup ? (fixedPerPerson ? fixedPerPerson * groupSize : byPercent(groupBase)) : groupBase;
   const pct = (base: number, final: number) => (base > 0 ? Math.round((1 - final / base) * 100) : 0);
-  const soloPct = active ? pct(soloBase, solo) : 0;
+  // Promo en pourcentage : on affiche le taux réglé (30 %), pas l'effet de l'arrondi à la centaine (29 %)
+  const soloPct = active ? (fixedSolo ? pct(soloBase, solo) : discount) : 0;
   const concoursBase = opts.concoursBase ?? 0;
   const concours = active ? byPercent(concoursBase) : concoursBase;
-  const concoursPct = active ? pct(concoursBase, concours) : 0;
-  const groupPct = onGroup ? pct(groupBase, group) : 0;
+  const concoursPct = active && concoursBase > 0 ? discount : 0;
+  const groupPct = onGroup ? (fixedPerPerson ? pct(groupBase, group) : discount) : 0;
 
   return {
     active, onGroup, isBioPromo: !!bio,
