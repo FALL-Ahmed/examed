@@ -18,7 +18,7 @@ function PromoCta({ isAr, card, th }: { isAr: boolean; card: string; th: ReturnT
   if (!pricing) return null;
 
   const groupSize = pricing.groupMin ?? 3;
-  const prices = computePrices({ soloBase: pricing.solo1m?.price, perPerson: pricing.groupPerP?.price, groupSize, promo, concoursBase: pricing.concours?.price ?? 2000 });
+  const prices = computePrices({ soloBase: pricing.solo1m?.price, perPerson: pricing.groupPerP?.price, groupSize, promo, concoursBase: pricing.concours?.price ?? 1400 });
   const plans = [
     { label: isAr ? 'فردي · 6 أشهر' : 'Solo · 6 mois', price: prices.solo, base: prices.soloBase, pct: prices.soloPct, href: '/register?plan=SOLO_1M' },
     { label: isAr ? 'باس المسابقة · سنة' : 'Pass Concours · 1 an', price: prices.concours, base: prices.concoursBase, pct: prices.concoursPct, href: '/register?plan=CONCOURS',

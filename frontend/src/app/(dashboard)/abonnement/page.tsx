@@ -25,7 +25,7 @@ export default function AbonnementPage() {
   const t = (fr: string, ar: string) => (isAr ? ar : fr);
   const fmt = (n: number) => n.toLocaleString(isAr ? 'ar-EG' : 'fr-FR');
 
-  const [pricing, setPricing] = useState({ solo: 2000, perPerson: 1500, groupMin: 3, concours: 2000 });
+  const [pricing, setPricing] = useState({ solo: 2000, perPerson: 1500, groupMin: 3, concours: 1400 });
   const [promo, setPromo] = useState<any>(null);
   const [phones, setPhones] = useState<Record<string, string>>({});
   const [waPhone, setWaPhone] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export default function AbonnementPage() {
   const pricingProfile = user?.profession === 'resident' ? 'resident' : undefined;
   useEffect(() => {
     settingsApi.pricing(pricingProfile).then((r) => {
-      setPricing({ solo: r.data.solo1m?.price ?? 2000, perPerson: r.data.groupPerP?.price ?? 1500, groupMin: r.data.groupMin ?? 3, concours: r.data.concours?.price ?? 2000 });
+      setPricing({ solo: r.data.solo1m?.price ?? 2000, perPerson: r.data.groupPerP?.price ?? 1500, groupMin: r.data.groupMin ?? 3, concours: r.data.concours?.price ?? 1400 });
       setGroupSize(r.data.groupMin ?? 3);
     }).catch(() => {});
     settingsApi.promo(pricingProfile).then((r) => setPromo(r.data)).catch(() => {});

@@ -128,7 +128,7 @@ function RegisterContent() {
   const solo1mBase = pricing.solo1m?.price ?? 500;
   const groupPerP  = pricing.groupPerP?.price ?? 400;
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé avec /abonnement)
-  const prices = computePrices({ soloBase: solo1mBase, perPerson: groupPerP, groupSize, promo: promoSettings, isBiologiste, concoursBase: pricing.concours?.price ?? 2000 });
+  const prices = computePrices({ soloBase: solo1mBase, perPerson: groupPerP, groupSize, promo: promoSettings, isBiologiste, concoursBase: pricing.concours?.price ?? 1400 });
   // Pass Concours : pas proposé aux résidents
   const showPass = SHOW_PACK_SPECIAL && !isResident;
   useEffect(() => { if (!showPass && selectedPlan === 'CONCOURS') setSelectedPlan('SOLO_1M'); }, [showPass, selectedPlan]);
@@ -324,8 +324,8 @@ function RegisterContent() {
                 ? ['+8000 سؤال مصحّح ومعلّق عليه', '3 وحدات: العلوم الأساسية، الأمراض الباطنية، الأمراض الجراحية', 'المحتوى بالفرنسية', 'وصول فوري بعد التحقق']
                 : ['8 000+ QCM corrigés et commentés', '3 modules : sciences fondamentales, pathologie médicale, pathologie chirurgicale', 'Contenu en français', 'Accès activé dès validation'])
               : (isAr
-                ? ['+600 سؤال طبي معتمد', 'للممرضين والأطباء والتقنيين', 'مكيّف مع المسابقات الموريتانية', 'وصول فوري بعد التحقق']
-                : ['600+ questions médicales validées', 'Pour infirmiers, médecins, techniciens', 'Adapté aux concours mauritaniens', 'Accès activé dès validation'])
+                ? ['أسئلة طبية معتمدة', 'للممرضين والأطباء والتقنيين', 'مكيّف مع المسابقات الموريتانية', 'وصول فوري بعد التحقق']
+                : ['Questions médicales validées', 'Pour infirmiers, médecins, techniciens', 'Adapté aux concours mauritaniens', 'Accès activé dès validation'])
             ).map((item) => (
               <div key={item} className="flex items-center gap-2.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-violet-400 flex-shrink-0" />

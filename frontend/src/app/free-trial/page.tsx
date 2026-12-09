@@ -179,7 +179,7 @@ function FreeTrialContent() {
   const groupMin = pricing?.groupMin ?? 3;
   const groupPerP = pricing?.groupPerP?.price ?? 400;
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé)
-  const prices = computePrices({ soloBase: solo1m, perPerson: groupPerP, groupSize: groupMin, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 2000 });
+  const prices = computePrices({ soloBase: solo1m, perPerson: groupPerP, groupSize: groupMin, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 1400 });
   // Réduction réellement affichée (prix fixes ou pourcentage)
   const promoDiscount = prices.maxPct || (promoSettings?.discount ?? 30);
 

@@ -28,7 +28,7 @@ export default function LandingPage() {
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé)
   const prices = computePrices({
     soloBase: pricing?.solo1m?.price ?? 500, perPerson: pricing?.groupPerP?.price ?? 400,
-    groupSize: pricing?.groupMin ?? 3, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 2000,
+    groupSize: pricing?.groupMin ?? 3, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 1400,
   });
   const formattedEndDate = promoEndDate
     ? new Date(promoEndDate).toLocaleDateString(lang === 'ar' ? 'ar-TN' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
