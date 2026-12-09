@@ -25,13 +25,14 @@ export default function AbonnementPage() {
   const t = (fr: string, ar: string) => (isAr ? ar : fr);
   const fmt = (n: number) => n.toLocaleString(isAr ? 'ar-EG' : 'fr-FR');
 
-  const [pricing, setPricing] = useState({ solo: 2000, perPerson: 1500, groupMin: 3, concours: 1000 });
+  const [pricing, setPricing] = useState({ solo: 2000, perPerson: 1500, groupMin: 3, concours: 2000 });
   const [promo, setPromo] = useState<any>(null);
   const [phones, setPhones] = useState<Record<string, string>>({});
   const [waPhone, setWaPhone] = useState<string | null>(null);
   const [pending, setPending] = useState(false); // paiement déjà envoyé, en attente de validation
 
-  const [plan, setPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(SHOW_PACK_SPECIAL ? 'CONCOURS' : 'SOLO_1M');
+  const showPass = SHOW_PACK_SPECIAL && user?.profession !== 'resident'; // Pass Concours : pas pour les résidents
+  const [plan, setPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(showPass ? 'CONCOURS' : 'SOLO_1M');
   const [groupSize, setGroupSize] = useState(3);
   const [emails, setEmails] = useState('');
   const [operator, setOperator] = useState('');
@@ -46,7 +47,7 @@ export default function AbonnementPage() {
   const pricingProfile = user?.profession === 'resident' ? 'resident' : undefined;
   useEffect(() => {
     settingsApi.pricing(pricingProfile).then((r) => {
-      setPricing({ solo: r.data.solo1m?.price ?? 2000, perPerson: r.data.groupPerP?.price ?? 1500, groupMin: r.data.groupMin ?? 3, concours: r.data.concours?.price ?? 1000 });
+      setPricing({ solo: r.data.solo1m?.price ?? 2000, perPerson: r.data.groupPerP?.price ?? 1500, groupMin: r.data.groupMin ?? 3, concours: r.data.concours?.price ?? 2000 });
       setGroupSize(r.data.groupMin ?? 3);
     }).catch(() => {});
     settingsApi.promo(pricingProfile).then((r) => setPromo(r.data)).catch(() => {});
@@ -60,7 +61,7 @@ export default function AbonnementPage() {
 
   // Même calcul que l'inscription (prix promo fixes ou pourcentage)
   const prices = computePrices({
-    soloBase: pricing.solo, perPerson: pricing.perPerson, groupSize, promo, isBiologiste: user?.profession === 'biologiste',
+    soloBase: pricing.solo, perPerson: pricing.perPerson, groupSize, promo, isBiologiste: user?.profession === 'biologiste', concoursBase: pricing.concours,
   });
   const bio = prices.isBioPromo;
   const promoActive = prices.active;
@@ -69,7 +70,7 @@ export default function AbonnementPage() {
   const soloPrice = prices.solo;
   const groupBase = prices.groupBase;
   const groupPrice = prices.group;
-  const concoursPrice = pricing.concours ?? 1000;
+  const concoursPrice = prices.concours;
   const amount = plan === 'SOLO_1M' ? soloPrice : plan === 'CONCOURS' ? concoursPrice : groupPrice;
   const emailList = emails.split('\n').map((e) => e.trim()).filter(Boolean);
 
@@ -93,7 +94,7 @@ export default function AbonnementPage() {
       fd.append('paymentMethod', 'MOBILE_MONEY');
       fd.append('operator', operator);
       fd.append('planType', plan);
-      fd.append('durationDays', plan === 'CONCOURS' ? '365' : '30');
+      fd.append('durationDays', plan === 'CONCOURS' ? '365' : '180'); // indicatif : le serveur fixe la durée
       if (plan === 'GROUP') {
         fd.append('groupSize', String(groupSize));
         fd.append('groupEmails', JSON.stringify(emailList));
@@ -204,7 +205,7 @@ export default function AbonnementPage() {
             </div>
           </div>
         )}
-        <div className={`grid ${SHOW_PACK_SPECIAL ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 mt-4`}>
+        <div className={`grid ${showPass ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 mt-4`}>
           <button type="button" onClick={() => setPlan('SOLO_1M')}
             className={`relative text-start rounded-2xl border-2 p-5 transition ${plan === 'SOLO_1M' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
             <p className="font-bold">Solo</p>
@@ -217,14 +218,14 @@ export default function AbonnementPage() {
             {plan === 'SOLO_1M' && <span className="absolute top-4 end-4 w-5 h-5 rounded-full bg-primary flex items-center justify-center"><Check className="w-3 h-3 text-white" /></span>}
           </button>
 
-          {/* Pack spécial jusqu'au concours (recommandé) — masqué tant que SHOW_PACK_SPECIAL = false */}
-          {SHOW_PACK_SPECIAL && <button type="button" onClick={() => setPlan('CONCOURS')}
+          {/* Pass Concours (1 an, recommandé) — masqué si SHOW_PACK_SPECIAL = false ou pour un résident */}
+          {showPass && <button type="button" onClick={() => setPlan('CONCOURS')}
             className={`relative text-start rounded-2xl border-2 p-5 transition ${plan === 'CONCOURS' ? 'border-amber-500 bg-amber-50' : 'border-amber-300 hover:border-amber-400'}`}>
             <span className="absolute -top-2.5 start-4 text-[11px] font-bold bg-amber-400 text-gray-900 px-2 py-0.5 rounded-full">⭐ {t('Recommandé', 'موصى به')}</span>
-            <p className="font-bold">{t('Pack spécial', 'باك خاص')}</p>
-            <p className="text-xs text-muted-foreground mt-1">{t("Jusqu'au concours · 1 an minimum", 'حتى المسابقة · سنة على الأقل')}</p>
+            <p className="font-bold">{t('Pass Concours', 'باس المسابقة')}</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('Accès pendant 1 an', 'وصول كامل لمدة سنة')}</p>
             <p className="mt-4">
-              <span className="text-sm text-muted-foreground line-through me-2">{fmt(1500)}</span>
+              {prices.concoursPct > 0 && <span className="text-sm text-muted-foreground line-through me-2">{fmt(prices.concoursBase)}</span>}
               <span className="text-3xl font-black tabular-nums">{fmt(concoursPrice)}</span> <span className="text-sm font-semibold">MRU</span>
             </p>
             {plan === 'CONCOURS' && <span className="absolute top-4 end-4 w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center"><Check className="w-3 h-3 text-white" /></span>}

@@ -78,7 +78,7 @@ function RegisterContent() {
   const [promoSettings, setPromoSettings] = useState<{ active: boolean; discount: number; endDate?: string | null; includesGroup?: boolean; bio?: { active: boolean; discount: number; endDate?: string | null; includesGroup?: boolean } } | null>(null);
   const planParam = searchParams.get('plan');
   const [selectedPlan, setSelectedPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(
-    planParam === 'GROUP' ? 'GROUP' : planParam === 'SOLO_1M' || !SHOW_PACK_SPECIAL ? 'SOLO_1M' : 'CONCOURS'
+    planParam === 'GROUP' ? 'GROUP' : planParam === 'SOLO_1M' || !SHOW_PACK_SPECIAL || concoursAsked === 'residanat' ? 'SOLO_1M' : 'CONCOURS'
   );
   const [groupSize, setGroupSize] = useState(3);
   const [groupEmailsText, setGroupEmailsText] = useState('');
@@ -128,7 +128,10 @@ function RegisterContent() {
   const solo1mBase = pricing.solo1m?.price ?? 500;
   const groupPerP  = pricing.groupPerP?.price ?? 400;
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé avec /abonnement)
-  const prices = computePrices({ soloBase: solo1mBase, perPerson: groupPerP, groupSize, promo: promoSettings, isBiologiste });
+  const prices = computePrices({ soloBase: solo1mBase, perPerson: groupPerP, groupSize, promo: promoSettings, isBiologiste, concoursBase: pricing.concours?.price ?? 2000 });
+  // Pass Concours : pas proposé aux résidents
+  const showPass = SHOW_PACK_SPECIAL && !isResident;
+  useEffect(() => { if (!showPass && selectedPlan === 'CONCOURS') setSelectedPlan('SOLO_1M'); }, [showPass, selectedPlan]);
   const promoActive = prices.active;
   const promoEndDate = prices.endDate;
   const promoIncludesGroup = prices.onGroup;
@@ -136,9 +139,9 @@ function RegisterContent() {
   const solo1mPrice = prices.solo;
   const groupPrice  = prices.group;
 
-  const concoursPrice = pricing.concours?.price ?? 1000;
+  const concoursPrice = prices.concours;
   const computedAmount   = selectedPlan === 'SOLO_1M' ? solo1mPrice : selectedPlan === 'CONCOURS' ? concoursPrice : groupPrice;
-  const computedDuration = selectedPlan === 'CONCOURS' ? (pricing.concours?.duration ?? 365) : 30;
+  const computedDuration = selectedPlan === 'CONCOURS' ? (pricing.concours?.duration ?? 365) : 180; // indicatif : le serveur fixe la durée
 
   function set(key: string, value: string) {
     if (!started) { setStarted(true); gtrack('register_start', { lang }); }
@@ -571,19 +574,19 @@ function RegisterContent() {
                 )}
               </button>
 
-              {/* Pack spécial jusqu'au concours (recommandé) — masqué tant que SHOW_PACK_SPECIAL = false */}
-              {SHOW_PACK_SPECIAL && <button type="button" onClick={() => { setSelectedPlan('CONCOURS'); gtrack('register_plan_selected', { plan: 'CONCOURS' }); }}
+              {/* Pass Concours (1 an, recommandé) — masqué si SHOW_PACK_SPECIAL = false ou pour un résident */}
+              {showPass && <button type="button" onClick={() => { setSelectedPlan('CONCOURS'); gtrack('register_plan_selected', { plan: 'CONCOURS' }); }}
                 className={`relative w-full flex items-center justify-between p-4 pt-5 rounded-2xl border-2 transition-all text-left
                   ${selectedPlan === 'CONCOURS' ? 'border-amber-500 bg-amber-50' : 'border-amber-300 bg-white hover:border-amber-400'}`}>
                 <span className="absolute -top-2.5 left-4 bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                   {isAr ? '⭐ موصى به' : '⭐ Recommandé'}
                 </span>
                 <div>
-                  <p className="font-bold text-gray-900 text-sm">{isAr ? 'باك خاص · حتى المسابقة' : 'Pack spécial · jusqu\'au concours'}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{isAr ? 'وصول لمدة سنة على الأقل' : 'Accès 1 an minimum'}</p>
+                  <p className="font-bold text-gray-900 text-sm">{isAr ? 'باس المسابقة' : 'Pass Concours'}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{isAr ? 'وصول كامل لمدة سنة' : 'Accès pendant 1 an'}</p>
                 </div>
                 <div className="text-right flex-shrink-0 ml-4">
-                  <p className="text-xs text-gray-400 line-through">1500 MRU</p>
+                  {prices.concoursPct > 0 && <p className="text-xs text-gray-400 line-through">{prices.concoursBase} MRU</p>}
                   <p className="font-extrabold text-amber-600 text-lg">{concoursPrice} <span className="text-sm font-semibold">MRU</span></p>
                 </div>
                 {selectedPlan === 'CONCOURS' && (

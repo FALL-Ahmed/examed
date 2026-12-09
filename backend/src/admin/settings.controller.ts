@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { AdminService } from './admin.service';
-import { CONCOURS_PLAN_DAYS } from '../common/utils/plans';
+import { CONCOURS_PLAN_DAYS, STANDARD_PLAN_DAYS } from '../common/utils/plans';
 
 const OPERATOR_DEFAULTS: Record<string, { name: string; phone: string }> = {
   BANKILY: { name: 'Bankily', phone: '+222 20 00 00 01' },
@@ -35,7 +35,7 @@ export class SettingsController {
       this.adminService.getSetting(`${P}PRICE_CONCOURS`),
     ]);
     return {
-      solo1m:    { price: price1m    ? parseInt(price1m)    : 1000, duration: 30 },
+      solo1m:    { price: price1m    ? parseInt(price1m)    : 1000, duration: STANDARD_PLAN_DAYS },
       concours:  { price: priceConcours ? parseInt(priceConcours) : 1000, duration: CONCOURS_PLAN_DAYS },
       groupPerP: { price: priceGroup ? parseInt(priceGroup) : 700 },
       groupMin:  groupMin ? parseInt(groupMin) : 3,

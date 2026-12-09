@@ -28,7 +28,7 @@ export default function LandingPage() {
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé)
   const prices = computePrices({
     soloBase: pricing?.solo1m?.price ?? 500, perPerson: pricing?.groupPerP?.price ?? 400,
-    groupSize: pricing?.groupMin ?? 3, promo: promoSettings,
+    groupSize: pricing?.groupMin ?? 3, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 2000,
   });
   const formattedEndDate = promoEndDate
     ? new Date(promoEndDate).toLocaleDateString(lang === 'ar' ? 'ar-TN' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -368,20 +368,19 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            {/* Pack spécial jusqu'au concours — masqué tant que SHOW_PACK_SPECIAL = false (lib/promo.ts) */}
+            {/* Pass Concours (1 an) — masqué si SHOW_PACK_SPECIAL = false (lib/promo.ts) */}
             {SHOW_PACK_SPECIAL && (
             <div className="relative flex flex-col bg-white rounded-lg border-2 border-violet-600 p-6">
               <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">
                 {lang === 'ar' ? 'موصى به' : 'Recommandé'}
               </span>
               <Trophy className="w-6 h-6 text-violet-700 mb-4" />
-              <h3 className="font-bold text-lg text-gray-900">{lang === 'ar' ? 'باك خاص' : 'Pack spécial'}</h3>
-              <p className="text-gray-500 text-sm mb-5">{lang === 'ar' ? 'حتى المسابقة · سنة على الأقل' : "Jusqu'au concours · 1 an minimum"}</p>
+              <h3 className="font-bold text-lg text-gray-900">{lang === 'ar' ? 'باس المسابقة' : 'Pass Concours'}</h3>
+              <p className="text-gray-500 text-sm mb-5">{lang === 'ar' ? 'وصول كامل لمدة سنة' : 'Accès pendant 1 an'}</p>
               <div className="mb-6 flex-1">
-                {/* Prix barré d'affichage uniquement */}
-                <p className="text-lg font-semibold text-gray-400 line-through">1500 MRU</p>
+                {prices.concoursPct > 0 && <p className="text-lg font-semibold text-gray-400 line-through">{prices.concoursBase} MRU</p>}
                 <p className="text-3xl font-bold text-gray-900">
-                  {pricing?.concours?.price ?? 1000}<span className="text-base font-medium text-gray-500 ms-1">MRU</span>
+                  {prices.concours}<span className="text-base font-medium text-gray-500 ms-1">MRU</span>
                 </p>
               </div>
               <Link href="/register?plan=CONCOURS"
@@ -391,7 +390,7 @@ export default function LandingPage() {
             </div>
             )}
 
-            {/* Pack Amis — recommandé tant que le Pack spécial est masqué */}
+            {/* Pack Amis — recommandé tant que le Pass Concours est masqué */}
             <div className={`relative flex flex-col bg-white rounded-lg p-6 ${SHOW_PACK_SPECIAL ? 'border border-gray-200' : 'border-2 border-violet-600'}`}>
               {!SHOW_PACK_SPECIAL && (
                 <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">

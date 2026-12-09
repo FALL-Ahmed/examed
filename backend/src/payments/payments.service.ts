@@ -3,7 +3,7 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { PushService } from '../push/push.service';
-import { CONCOURS_PLAN_DAYS } from '../common/utils/plans';
+import { planDays, STANDARD_PLAN_DAYS } from '../common/utils/plans';
 
 @Injectable()
 export class PaymentsService {
@@ -34,8 +34,8 @@ export class PaymentsService {
       data: {
         userId,
         amount: dto.amount,
-        // Pack spécial « jusqu'au concours » : 1 an, fixé côté serveur
-        durationDays: dto.planType === 'CONCOURS' ? CONCOURS_PLAN_DAYS : dto.durationDays || 30,
+        // Durée fixée côté serveur : 6 mois (Solo, Pack Amis) ou 1 an (Pass Concours)
+        durationDays: planDays(dto.planType),
         paymentMethod: dto.paymentMethod,
         operator: dto.operator,
         planType: dto.planType,
@@ -82,8 +82,13 @@ export class PaymentsService {
     if (!payment) throw new NotFoundException('Paiement introuvable');
     if (payment.status !== 'PENDING') throw new BadRequestException('Paiement déjà traité');
 
+    // Paiements créés avant la correction (30 jours) : on applique la durée réelle de la formule
+    const days = Math.max(payment.durationDays, planDays(payment.planType));
+    if (days !== payment.durationDays) {
+      await this.prisma.payment.update({ where: { id: payment.id }, data: { durationDays: days } });
+    }
     const subscriptionEnd = new Date();
-    subscriptionEnd.setDate(subscriptionEnd.getDate() + payment.durationDays);
+    subscriptionEnd.setDate(subscriptionEnd.getDate() + days);
 
     await this.prisma.user.update({
       where: { id: payment.userId },
@@ -116,7 +121,7 @@ export class PaymentsService {
       where: { email: email.trim().toLowerCase(), isActive: true, isUsed: false },
       include: { payment: { select: { durationDays: true } } },
     });
-    return { isInvited: !!invite, durationDays: invite?.payment?.durationDays ?? 30 };
+    return { isInvited: !!invite, durationDays: invite?.payment?.durationDays ?? STANDARD_PLAN_DAYS };
   }
 
   async getPendingPaymentsWithInvites() {

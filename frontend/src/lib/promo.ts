@@ -2,10 +2,10 @@
 // Promo générale : prix fixes si l'admin les a saisis, sinon pourcentage arrondi à la centaine.
 // Promo biologiste : pourcentage uniquement, prioritaire pour un biologiste quand elle est active.
 
-// Offre « Pack spécial · jusqu'au concours » (plan CONCOURS) : masquée partout tant que false
-// (accueil, inscription, /abonnement, résultats concours, essai gratuit, page Résidanat).
-// Remettre à true pour la réafficher — elle redevient alors le plan sélectionné par défaut.
-export const SHOW_PACK_SPECIAL = false;
+// Offre « Pass Concours » (plan CONCOURS, 1 an) : affichée sur l'accueil, l'inscription, /abonnement,
+// les résultats concours et l'essai gratuit (pas sur la page Résidanat). false = masquée partout.
+// Quand elle est affichée, c'est le plan sélectionné par défaut.
+export const SHOW_PACK_SPECIAL = true;
 
 export interface PromoSettings {
   active: boolean;
@@ -20,6 +20,7 @@ export interface PromoSettings {
 export function computePrices(opts: {
   soloBase: number; perPerson: number; groupSize: number;
   promo: PromoSettings | null | undefined; isBiologiste?: boolean;
+  concoursBase?: number; // Pass Concours (1 an) : la promo s'y applique en pourcentage
 }) {
   const { soloBase, perPerson, groupSize, promo } = opts;
   const bio = opts.isBiologiste && promo?.bio?.active ? promo.bio : null;
@@ -35,6 +36,9 @@ export function computePrices(opts: {
   const group = onGroup ? (fixedPerPerson ? fixedPerPerson * groupSize : byPercent(groupBase)) : groupBase;
   const pct = (base: number, final: number) => (base > 0 ? Math.round((1 - final / base) * 100) : 0);
   const soloPct = active ? pct(soloBase, solo) : 0;
+  const concoursBase = opts.concoursBase ?? 0;
+  const concours = active ? byPercent(concoursBase) : concoursBase;
+  const concoursPct = active ? pct(concoursBase, concours) : 0;
   const groupPct = onGroup ? pct(groupBase, group) : 0;
 
   return {
@@ -42,6 +46,7 @@ export function computePrices(opts: {
     endDate: (bio ? bio.endDate : promo?.endDate) ?? null,
     solo, soloBase, soloPct,
     group, groupBase, groupPct, groupPerPerson: Math.round(group / groupSize),
+    concours, concoursBase, concoursPct,
     // Bandeau : plus forte réduction, précédée de « jusqu'à » si les formules diffèrent
     maxPct: Math.max(soloPct, groupPct),
     upTo: onGroup && soloPct !== groupPct,

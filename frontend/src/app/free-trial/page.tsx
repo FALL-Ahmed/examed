@@ -179,7 +179,7 @@ function FreeTrialContent() {
   const groupMin = pricing?.groupMin ?? 3;
   const groupPerP = pricing?.groupPerP?.price ?? 400;
   // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé)
-  const prices = computePrices({ soloBase: solo1m, perPerson: groupPerP, groupSize: groupMin, promo: promoSettings });
+  const prices = computePrices({ soloBase: solo1m, perPerson: groupPerP, groupSize: groupMin, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 2000 });
   // Réduction réellement affichée (prix fixes ou pourcentage)
   const promoDiscount = prices.maxPct || (promoSettings?.discount ?? 30);
 
@@ -193,12 +193,12 @@ function FreeTrialContent() {
       sub: isAr ? 'وصول كامل لمدة 6 أشهر' : 'Accès pendant 6 mois',
     },
     {
-      label: isAr ? 'باك خاص — حتى المسابقة' : "Pack spécial — jusqu'au concours",
+      label: isAr ? 'باس المسابقة' : 'Pass Concours',
       href: '/register?plan=CONCOURS',
-      price: pricing?.concours?.price ?? 1000,
-      oldPrice: 1500, // prix barré d'affichage uniquement
+      price: prices.concours,
+      oldPrice: prices.concoursPct > 0 ? prices.concoursBase : null,
       badge: isAr ? '⭐ موصى به' : '⭐ Recommandé',
-      sub: isAr ? 'سنة على الأقل' : '1 an minimum',
+      sub: isAr ? 'وصول كامل لمدة سنة' : 'Accès pendant 1 an',
     },
     {
       label: isAr ? `باك الأصدقاء · 6 أشهر` : `Pack Amis · 6 mois`,

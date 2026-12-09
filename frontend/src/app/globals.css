@@ -124,8 +124,10 @@ html, body {
   .animate-slide-in {
     animation: slideIn 0.25s ease-out both;
   }
+  /* `backwards` et non `both` : une animation de transform qui reste « active » après la fin
+     fait du conteneur le repère des éléments `position: fixed` (modales décalées hors écran). */
   .animate-fade-up {
-    animation: fadeUp 0.35s ease-out both;
+    animation: fadeUp 0.35s ease-out backwards;
   }
   .animate-fade-in {
     animation: fadeIn 0.25s ease-out both;

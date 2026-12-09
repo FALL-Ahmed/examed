@@ -18,10 +18,10 @@ function PromoCta({ isAr, card, th }: { isAr: boolean; card: string; th: ReturnT
   if (!pricing) return null;
 
   const groupSize = pricing.groupMin ?? 3;
-  const prices = computePrices({ soloBase: pricing.solo1m?.price, perPerson: pricing.groupPerP?.price, groupSize, promo });
+  const prices = computePrices({ soloBase: pricing.solo1m?.price, perPerson: pricing.groupPerP?.price, groupSize, promo, concoursBase: pricing.concours?.price ?? 2000 });
   const plans = [
     { label: isAr ? 'فردي · 6 أشهر' : 'Solo · 6 mois', price: prices.solo, base: prices.soloBase, pct: prices.soloPct, href: '/register?plan=SOLO_1M' },
-    { label: isAr ? 'باك خاص · حتى المسابقة' : "Pack spécial · jusqu'au concours", price: pricing.concours?.price ?? 1000, base: 1500, pct: 1, href: '/register?plan=CONCOURS', // 1500 barré : affichage uniquement
+    { label: isAr ? 'باس المسابقة · سنة' : 'Pass Concours · 1 an', price: prices.concours, base: prices.concoursBase, pct: prices.concoursPct, href: '/register?plan=CONCOURS',
       badge: isAr ? '⭐ موصى به' : '⭐ Recommandé' },
     { label: isAr ? `باك الأصدقاء (${groupSize})` : `Pack Amis (${groupSize})`, price: prices.group, base: prices.groupBase, pct: prices.groupPct, href: '/register?plan=GROUP' },
   ].filter((p) => SHOW_PACK_SPECIAL || !p.href.endsWith('CONCOURS'));

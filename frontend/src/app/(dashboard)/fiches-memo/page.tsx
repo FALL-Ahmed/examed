@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useCallback, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { userApi, api } from '@/lib/api';
@@ -146,7 +147,8 @@ function FicheModal({ f, onClose }: { f: any; onClose: () => void }) {
 
   const resetZoom = () => { stateRef.current = { scale: 1, pos: { x: 0, y: 0 } }; setScale(1); setPos({ x: 0, y: 0 }); };
 
-  return (
+  // Portail vers <body> : la modale ne dépend plus des transform/animations des conteneurs parents
+  return createPortal(
     <div className="fixed inset-0 z-50 bg-black/90 flex flex-col" style={{ height: '100dvh' }} onClick={onClose}>
       <div className="flex flex-col w-full" style={{ height: '100dvh' }} onClick={(e) => e.stopPropagation()}>
         {/* Barre titre */}
@@ -204,7 +206,8 @@ function FicheModal({ f, onClose }: { f: any; onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
