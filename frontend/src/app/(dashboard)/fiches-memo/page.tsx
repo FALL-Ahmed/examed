@@ -6,7 +6,27 @@ import Link from 'next/link';
 import { userApi, api } from '@/lib/api';
 import { translations } from '@/lib/i18n';
 import { useLang } from '@/components/LanguageProvider';
-import { FileText, X, ZoomIn, ZoomOut, Maximize2, Target, ArrowLeft } from 'lucide-react';
+import { FileText, X, ZoomIn, ZoomOut, Maximize2, Target, ArrowLeft, Download } from 'lucide-react';
+
+/** Vrai téléchargement : enregistre la fiche (image JPEG) dans les fichiers de l'appareil. */
+function saveFiche(blob: Blob, title: string) {
+  const name = title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'fiche-memo';
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}.jpg`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  userApi.trackPdf(`${name}.jpg`, 'app').catch(() => {});
+}
+
+/** Récupère la fiche en pleine résolution (cache disque côté serveur) puis la télécharge. */
+async function downloadFicheById(id: string, title: string) {
+  const r = await api.get(`/users/fiches-memo/${id}/view`, { responseType: 'blob' });
+  saveFiche(r.data, title);
+}
 
 const PREP_COLORS: Record<number, string> = {
   1: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
@@ -35,8 +55,17 @@ function useFicheBlob(ficheId: string | null, thumb = false) {
   return blobUrl;
 }
 
-function FicheModal({ f, onClose }: { f: any; onClose: () => void }) {
+function FicheModal({ f, onClose, isAr }: { f: any; onClose: () => void; isAr: boolean }) {
   const blobUrl = useFicheBlob(f.id);
+  const [saving, setSaving] = useState(false);
+  const download = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (blobUrl) saveFiche(await (await fetch(blobUrl)).blob(), f.title);
+      else await downloadFicheById(f.id, f.title);
+    } catch {} finally { setSaving(false); }
+  };
   const [scale, setScale] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const stateRef = useRef({ scale: 1, pos: { x: 0, y: 0 } });
@@ -167,6 +196,11 @@ function FicheModal({ f, onClose }: { f: any; onClose: () => void }) {
               </button>
             )}
             <span className="text-white/30 text-xs w-9 text-center">{Math.round(scale * 100)}%</span>
+            <button onClick={download} disabled={saving}
+              className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition ml-1">
+              {saving ? <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{isAr ? 'تحميل' : 'Télécharger'}</span>
+            </button>
             <button onClick={onClose} className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition ml-1">
               <X className="w-5 h-5" />
             </button>
@@ -215,6 +249,12 @@ function FicheCard({ f, isAr, onOpen }: { f: any; isAr: boolean; onOpen: () => v
   const cardRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const blobUrl = useFicheBlob(visible ? f.id : null, true);
+  const [saving, setSaving] = useState(false);
+  const download = async () => {
+    if (saving) return;
+    setSaving(true);
+    try { await downloadFicheById(f.id, f.title); } catch {} finally { setSaving(false); }
+  };
 
   useEffect(() => {
     const el = cardRef.current;
@@ -248,14 +288,25 @@ function FicheCard({ f, isAr, onOpen }: { f: any; isAr: boolean; onOpen: () => v
         </div>
       </button>
 
-      <div className="p-3 flex items-center justify-between gap-2">
+      <div className="p-3 flex flex-col gap-2 flex-1">
         <p className="font-semibold text-sm leading-snug line-clamp-2 flex-1">{f.title}</p>
-        <button
-          onClick={onOpen}
-          className="flex-shrink-0 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
-        >
-          {isAr ? 'عرض' : 'Voir'}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={onOpen}
+            className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+          >
+            {isAr ? 'عرض' : 'Voir'}
+          </button>
+          <button
+            onClick={download}
+            disabled={saving}
+            aria-label={isAr ? 'تحميل' : 'Télécharger'}
+            className="flex-1 flex items-center justify-center gap-1.5 border border-emerald-500 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 disabled:opacity-60 text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+          >
+            {saving ? <span className="w-3.5 h-3.5 border-2 border-emerald-300 border-t-emerald-600 rounded-full animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            {isAr ? 'تحميل' : 'Télécharger'}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -371,7 +422,7 @@ function FichesMemoInner() {
       )}
 
       {selected && (
-        <FicheModal f={selected} onClose={() => setSelected(null)} />
+        <FicheModal f={selected} isAr={isAr} onClose={() => setSelected(null)} />
       )}
     </div>
   );
