@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Body, Req, Param, Query, Res, UseGuards, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Req, Param, Query, Res, UseGuards, NotFoundException, HttpException, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -42,6 +42,24 @@ export class UsersController {
     if (!buffer) throw new NotFoundException('Fiche introuvable');
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
     res.end(buffer);
+  }
+
+  // Téléchargement d'une fiche : fichier joint, limité par élève et par jour, gardé 7 jours par le navigateur
+  @Get('fiches-memo/:id/download')
+  async downloadFiche(@Param('id') id: string, @Req() req: any, @Res() res: Response) {
+    const result = await this.usersService.downloadFiche(req.user.sub, id);
+    if (result === 'LIMIT') {
+      throw new HttpException('Limite de téléchargements atteinte pour aujourd’hui. Réessayez demain.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (!result) throw new NotFoundException('Fiche introuvable');
+    const ascii = result.filename.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w .()-]+/g, '').trim() || 'fiche-memo.jpg';
+    res.set({
+      'Content-Type': 'image/jpeg',
+      'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(result.filename)}`,
+      'Cache-Control': 'private, max-age=604800',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(result.buffer);
   }
 
   @Get('fiches-memo/:id/thumb')

@@ -6,6 +6,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const FICHE_CACHE_DIR = path.join(process.env.UPLOAD_PATH || './uploads', 'fiches-cache');
+// Fiches différentes téléchargeables par élève sur 24 h (anti-téléchargement en masse)
+const FICHE_DOWNLOADS_PER_DAY = 30;
 if (!fs.existsSync(FICHE_CACHE_DIR)) fs.mkdirSync(FICHE_CACHE_DIR, { recursive: true });
 
 async function readOrFetch(cachePath: string, fileUrl: string): Promise<Buffer | null> {
@@ -182,6 +184,27 @@ export class UsersService {
     if (!fiche) return null;
 
     return readOrFetch(path.join(FICHE_CACHE_DIR, `${ficheId}-original`), fiche.fileUrl);
+  }
+
+  /**
+   * Téléchargement d'une fiche : mêmes droits que l'affichage, fichier servi depuis le cache disque.
+   * Limite : FICHE_DOWNLOADS_PER_DAY fiches différentes par élève sur 24 h (re-télécharger la même fiche ne compte pas).
+   */
+  async downloadFiche(userId: string, ficheId: string): Promise<{ buffer: Buffer; filename: string } | 'LIMIT' | null> {
+    const fiche = await this.prisma.ficheMemo.findUnique({ where: { id: ficheId }, select: { title: true } });
+    if (!fiche) return null;
+    const filename = `${fiche.title.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'fiche-memo'}.jpg`;
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const recent = await this.prisma.pdfDownload.findMany({
+      where: { userId, source: 'fiche', downloadedAt: { gte: since } },
+      select: { filename: true },
+    });
+    const already = recent.some((d) => d.filename === filename);
+    if (!already && new Set(recent.map((d) => d.filename)).size >= FICHE_DOWNLOADS_PER_DAY) return 'LIMIT';
+    const buffer = await this.getFicheWatermarked(userId, ficheId); // vérifie aussi l'accès (profession)
+    if (!buffer) return null;
+    if (!already) await this.prisma.pdfDownload.create({ data: { userId, filename, source: 'fiche' } });
+    return { buffer, filename };
   }
 
   async getFicheThumbnail(userId: string, ficheId: string): Promise<{ buffer: Buffer; contentType: string } | null> {
