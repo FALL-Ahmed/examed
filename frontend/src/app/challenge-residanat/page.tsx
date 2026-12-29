@@ -225,13 +225,17 @@ function Inner() {
 
       {notYetOpen && (
         <section className={`rounded-3xl border p-6 sm:p-8 text-center ${th.card}`}>
-          <p className="text-white text-sm mb-4">
-            Ouverture le <strong className="text-white">{fmtDay(first!.startsAt)} · {fmtHour(first!.startsAt)}</strong>
+          {/* Heure exacte d'ouverture en grand, compte à rebours en dessous */}
+          <p className="text-white text-xs font-bold uppercase tracking-widest">Ouverture</p>
+          <p className="mt-2 text-white text-lg sm:text-xl font-semibold first-letter:uppercase">{fmtDay(first!.startsAt)}</p>
+          <p className="mt-1 text-7xl sm:text-8xl font-black tabular-nums leading-none" style={{ ...headline, background: GOLD }}>
+            {fmtHour(first!.startsAt)}
           </p>
+          <p className="mt-6 mb-3 text-white text-sm">Ouverture dans</p>
           <div className="flex items-center justify-center gap-2">
             {[[cd.d, 'j'], [cd.h, 'h'], [cd.m, 'min'], [cd.s, 's']].map(([v, u]) => (
-              <div key={u} className="min-w-[68px] rounded-2xl border border-amber-200/60 bg-sky-950/40 px-3 py-2.5 text-center shadow-lg shadow-sky-950/30">
-                <p className="text-3xl font-black tabular-nums" style={{ ...headline, background: GOLD }}>{String(v).padStart(2, '0')}</p>
+              <div key={u} className="min-w-[56px] rounded-xl border border-amber-200/60 bg-sky-950/40 px-2.5 py-2 text-center">
+                <p className="text-2xl font-black tabular-nums" style={{ ...headline, background: GOLD }}>{String(v).padStart(2, '0')}</p>
                 <p className="text-[11px] text-white">{u}</p>
               </div>
             ))}
