@@ -62,22 +62,14 @@ export function ResidentHome() {
           .map((th: Theme) => ({ ...th, subThemes: [...th.subThemes].sort((a, b) => a.order - b.order) }));
         setThemes(sorted);
         setStats(Object.fromEntries((s.data as any[]).map((r) => [r.subThemeId, { attempted: r.attempted, correct: r.correct }])));
-        // Modules dépliés : on voit directement les chapitres à cocher
-        setOpen(new Set(sorted.map((th) => th.id)));
-        // Sélection mémorisée (confort) ; sinon rien n'est coché, l'étudiant choisit ses chapitres
-        let saved: string[] | null = null;
-        try { saved = JSON.parse(localStorage.getItem(SEL_KEY) || 'null'); } catch {}
-        const allIds = sorted.flatMap((th) => th.subThemes.map((s) => s.id));
-        setSelected(new Set((saved ?? []).filter((id) => allIds.includes(id))));
+        // Modules repliés par défaut : l'étudiant déplie celui qu'il veut (la recherche déplie automatiquement)
+        // Rien n'est coché à l'arrivée : plus de sélection mémorisée (une ancienne sélection oubliée gênait).
+        // On efface aussi l'ancienne sélection stockée par les versions précédentes.
+        try { localStorage.removeItem(SEL_KEY); } catch {}
       })
       .catch(() => setError('Impossible de charger les chapitres.'))
       .finally(() => setLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (loading) return;
-    try { localStorage.setItem(SEL_KEY, JSON.stringify([...selected])); } catch {}
-  }, [selected, loading]);
 
   const allSubs = useMemo(() => themes.flatMap((t) => t.subThemes), [themes]);
   const total = (s: Sub) => s._count?.questions ?? 0;
@@ -127,7 +119,7 @@ export function ResidentHome() {
   const someOn = allIds.some((id) => selected.has(id));
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div>
         <p className="text-sm text-muted-foreground">Bonjour{user?.fullName ? `, ${user.fullName.split(' ')[0]}` : ''} 👋</p>
         <h1 className="text-2xl font-bold">Banque de questions — Résidanat</h1>
