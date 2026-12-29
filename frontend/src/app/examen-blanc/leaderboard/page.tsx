@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { examenBlancApi } from '@/lib/api';
@@ -65,10 +66,7 @@ export default function LeaderboardPage() {
       {/* Nav */}
       <nav className="relative z-10 flex items-center justify-between px-6 py-4 max-w-4xl mx-auto">
         <Link href="/examen-blanc" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7c3aed,#6366f1)' }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-white font-bold">Al Bourour</span>
+          <BrandLogo />
         </Link>
         <Link href="/examen-blanc" className="text-white/40 text-sm hover:text-white/60 transition">
           ← {isAr ? 'رجوع' : 'Retour'}

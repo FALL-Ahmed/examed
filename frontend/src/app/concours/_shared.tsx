@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import Link from 'next/link';
 import { BookOpen, Trophy } from 'lucide-react';
 import { useLang } from '@/components/LanguageProvider';
@@ -90,10 +91,7 @@ export function ConcoursShell({ children, target = 'INFIRMIER' }: { children: Re
         style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
       <nav className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-5xl mx-auto">
         <Link href={concoursHome(target)} className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: th.accent }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-white font-bold text-lg">Al Bourour</span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-2 sm:gap-3">
           <div className={`flex items-center gap-1 p-1 border rounded-xl ${th.navBox}`}>

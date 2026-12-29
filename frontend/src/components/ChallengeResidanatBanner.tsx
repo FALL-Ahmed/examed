@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { rcApi, partName, fmtHour, type Part } from '@/app/challenge-residanat/_lib';
 
-// Affichage immédiat : valeurs connues du challenge, remplacées dès que le serveur répond
+// Affichage immédiat du bandeau (titre, épreuves) ; la date, l'heure et le compte à rebours
+// ne viennent QUE du serveur (réglage admin), jamais de valeurs écrites en dur
 const DEFAULT_PARTS = [
   ['Sciences fondamentales', 30, 40], ['Pathologie médicale', 40, 50], ['Pathologie chirurgicale', 30, 40],
 ].map(([t, q, d], i) => ({
@@ -22,11 +23,12 @@ const goldText = { background: GOLD, WebkitBackgroundClip: 'text', backgroundCli
  */
 export function ChallengeResidanatBanner() {
   const [parts, setParts] = useState<Part[]>(DEFAULT_PARTS);
+  const [loaded, setLoaded] = useState(false); // dates reçues du serveur
   const [now, setNow] = useState<number | null>(null); // heure posée côté navigateur (évite un écart serveur/client)
 
   useEffect(() => {
     setNow(Date.now());
-    rcApi.challenge().then((r) => { if (Array.isArray(r.data.parts)) setParts(r.data.parts); }).catch(() => {});
+    rcApi.challenge().then((r) => { if (Array.isArray(r.data.parts)) { setParts(r.data.parts); setLoaded(true); } }).catch(() => {});
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
@@ -34,10 +36,11 @@ export function ChallengeResidanatBanner() {
   if (!parts.length) return null;
   const start = new Date(parts[0].startsAt).getTime();
   const end = new Date(parts[0].endsAt).getTime();
-  if (now !== null && now >= end) return null;
+  if (loaded && now !== null && now >= end) return null;
 
-  const open = now !== null && now >= start;
-  const left = now === null ? 0 : Math.max(0, (open ? end : start) - now);
+  const ready = loaded && now !== null;
+  const open = ready && now! >= start;
+  const left = ready ? Math.max(0, (open ? end : start) - now!) : 0;
   const cd = [
     [Math.floor(left / 86400000), 'j'],
     [Math.floor((left % 86400000) / 3600000), 'h'],
@@ -77,14 +80,14 @@ export function ChallengeResidanatBanner() {
           {/* Date et heure bien visibles, compte à rebours à côté */}
           <div className="lg:text-end">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.15em] text-sky-100 whitespace-nowrap">
-              {open ? 'Clôture' : 'Ouverture'} · {new Date(open ? parts[0].endsAt : parts[0].startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
+              {open ? 'Clôture' : 'Ouverture'}{ready ? ` · ${new Date(open ? parts[0].endsAt : parts[0].startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}
             </p>
-            <p className="text-3xl sm:text-5xl font-black tabular-nums leading-none" style={goldText}>{fmtHour(open ? parts[0].endsAt : parts[0].startsAt)}</p>
+            <p className="text-3xl sm:text-5xl font-black tabular-nums leading-none" style={goldText}>{ready ? fmtHour(open ? parts[0].endsAt : parts[0].startsAt) : '--:--'}</p>
           </div>
           <div className="flex gap-1">
             {cd.map(([v, u]) => (
               <div key={u} className="w-10 sm:w-12 rounded-lg border border-amber-200/60 bg-sky-950/35 py-1 text-center">
-                <p className="text-base sm:text-lg font-black tabular-nums leading-none" style={goldText}>{now === null ? '--' : String(v).padStart(2, '0')}</p>
+                <p className="text-base sm:text-lg font-black tabular-nums leading-none" style={goldText}>{ready ? String(v).padStart(2, '0') : '--'}</p>
                 <p className="text-[9px] sm:text-[10px] text-white">{u}</p>
               </div>
             ))}

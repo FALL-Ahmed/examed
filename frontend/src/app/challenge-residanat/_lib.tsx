@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
@@ -79,10 +80,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
       <nav className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-3xl mx-auto">
         <Link href={RC_HOME} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
-          <span className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: ACCENT }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </span>
-          <span className="font-bold text-lg">Al Bourour</span>
+          <BrandLogo />
         </Link>
       </nav>
       <main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pb-16">{children}</main>

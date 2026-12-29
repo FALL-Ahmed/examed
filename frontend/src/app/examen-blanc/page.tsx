@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -190,10 +191,7 @@ export function ExamenBlancPageContent({ target }: { target: Target }) {
       {/* Nav */}
       <nav className="relative z-10 flex items-center justify-between px-6 py-4 max-w-6xl mx-auto">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: theme.accent }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-white font-bold text-lg">Al Bourour</span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-3">
           {!isBIO && (

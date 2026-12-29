@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { freemiumApi } from '@/lib/api';
@@ -159,10 +160,7 @@ export default function EssaiGratuitPage() {
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg flex items-center justify-center shadow-md shadow-violet-200" style={{ background: BRAND }}>
-              <BookOpen className="w-4 h-4 text-white" />
-            </span>
-            <span className="font-extrabold text-base sm:text-lg tracking-tight">Al Bourour</span>
+            <BrandLogo />
           </Link>
           <div className="flex items-center gap-1">
             <LanguageSwitcherLight className="!text-gray-500 hover:!bg-gray-100 hover:!text-gray-900" />

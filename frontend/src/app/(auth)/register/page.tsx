@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { Suspense, useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -293,10 +294,7 @@ function RegisterContent() {
           style={{ background: 'radial-gradient(circle,#7c3aed,transparent)' }} />
 
         <div className="relative flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7c3aed,#6366f1)' }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-white font-bold text-lg">{t('app.name')}</span>
+          <BrandLogo />
         </div>
 
         <div className="relative space-y-8">
@@ -355,10 +353,7 @@ function RegisterContent() {
         <div className="w-full max-w-lg py-8">
 
           <div className="lg:hidden flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7c3aed,#6366f1)' }}>
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-lg">{t('app.name')}</span>
+            <BrandLogo />
           </div>
 
           <h2 className="text-2xl font-extrabold text-gray-900 mb-1">

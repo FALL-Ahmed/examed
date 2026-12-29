@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { publicApi } from '@/lib/api';
@@ -209,10 +210,7 @@ export default function FreePracticePage() {
       {/* ── Header — identique au topbar mobile du dashboard ── */}
       <header className="sticky top-0 z-20 bg-card/90 backdrop-blur-md border-b border-border h-14 flex items-center justify-between px-4 shadow-sm">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center shadow-md shadow-violet-500/30">
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="font-bold text-sm text-foreground">Al Bourour</span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-2">
           <button onClick={() => setLang(isAr ? 'fr' : 'ar')}

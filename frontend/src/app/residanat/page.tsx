@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -59,11 +60,7 @@ export default function ResidanatPage() {
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100/80 shadow-sm">
         <div className="w-full px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center shadow-md shadow-violet-200 flex-shrink-0"
-              style={{ background: 'linear-gradient(135deg,#7c3aed,#6366f1)' }}>
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-extrabold text-sm md:text-lg tracking-tight text-gray-900 truncate">Al Bourour</span>
+            <BrandLogo />
           </Link>
           <div className="flex items-center gap-1 flex-nowrap flex-shrink-0">
             <LanguageSwitcherLight className="!text-gray-500 hover:!bg-gray-100 hover:!text-gray-900 flex-shrink-0" />

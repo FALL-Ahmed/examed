@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -153,12 +154,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Logo */}
       <div className="px-5 py-5 border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center shadow-lg shadow-violet-500/30 flex-shrink-0">
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
           <div>
-            <p className="text-white font-bold text-sm">{t('app.name')}</p>
-            <p className="text-white/40 text-xs">{t('app.subtitle')}</p>
+            <BrandLogo className="h-9" />
+            <p className="text-white/40 text-xs mt-1">{t('app.subtitle')}</p>
           </div>
         </div>
       </div>

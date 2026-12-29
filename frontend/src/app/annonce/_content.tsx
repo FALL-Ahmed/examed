@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import Link from 'next/link';
 import { useLang } from '@/components/LanguageProvider';
 import { BookOpen, ChevronRight } from 'lucide-react';
@@ -163,10 +164,7 @@ export function AnnoncePageContent({ target }: { target: AnnonceProfession }) {
       {/* Nav */}
       <nav className="relative z-10 flex items-center justify-between px-6 py-4 max-w-6xl mx-auto">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: theme.accent }}>
-            <BookOpen className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-white font-bold text-lg">Al Bourour</span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/10 rounded-xl">
           <button onClick={() => setLang('fr')}
