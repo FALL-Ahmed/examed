@@ -19,7 +19,7 @@ export default function LandingPage() {
   const { t, lang } = useLang();
   const [pricing, setPricing] = useState<any>(null);
   const [regOpen, setRegOpen] = useState(false);
-  const [residanatOpen, setResidanatOpen] = useState(false); // inscriptions Résidanat (réglage admin) — masqué tant que non confirmé
+  const [residanatOpen, setResidanatOpen] = useState(true); // inscriptions Résidanat (réglage admin) — affiché d'emblée, retiré seulement si l'admin les ferme
   const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
   const promoActive = promoSettings?.active ?? false;
   const promoDiscount = promoSettings?.discount ?? 30;

@@ -5,7 +5,7 @@ import { SessionStatsPanel } from './_stats-panel';
 import { Trophy, Loader2, Plus, MessageCircle, AlertTriangle, ExternalLink, RefreshCw, FlaskConical } from 'lucide-react';
 
 const WINNERS_COUNT = 10;
-const TARGET_LABEL: Record<string, string> = { INFIRMIER: 'Infirmier', SAGE_FEMME: 'Sage-femme' };
+const TARGET_LABEL: Record<string, string> = { INFIRMIER: 'Infirmier', SAGE_FEMME: 'Sage-femme', RESIDENT: 'Résidanat' };
 
 const fmt = (d?: string) =>
   d ? new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -220,11 +220,19 @@ export default function AdminConcoursPage() {
     if (!editForm.startsAt || !editForm.endsAt || !editForm.resultsAt) return setMessage({ ok: false, text: 'Renseignez les trois dates.' });
     if (editForm.endsAt <= editForm.startsAt) return setMessage({ ok: false, text: 'La clôture doit être après l’ouverture.' });
     setSavingEdit(true);
-    const targets = editForm.applyAll ? (sessions ?? []).filter((x) => x.isActive || x.id === editing.id) : [editing];
+    const isRes = editing.target === 'RESIDENT';
+    const all = sessions ?? [];
+    // Résidanat : les 3 épreuves sont regroupées par leur date d'ouverture commune → les dates
+    // s'appliquent toujours aux 3, mais le titre et la durée restent propres à chaque épreuve.
+    // Infirmier / sage-femme : comportement d'origine, sans jamais toucher au Résidanat.
+    const targets = isRes
+      ? all.filter((x) => x.id === editing.id || (x.target === 'RESIDENT' && x.startsAt === editing.startsAt))
+      : editForm.applyAll ? all.filter((x) => x.target !== 'RESIDENT' && (x.isActive || x.id === editing.id)) : [editing];
+    const dates = { startsAt: toIso(editForm.startsAt), endsAt: toIso(editForm.endsAt), resultsAt: toIso(editForm.resultsAt) };
     try {
-      await Promise.all(targets.map((x) => concoursApi.adminUpdate(x.id, {
+      await Promise.all(targets.map((x) => concoursApi.adminUpdate(x.id, isRes && x.id !== editing.id ? dates : {
         title: editForm.title.trim() || x.title,
-        startsAt: toIso(editForm.startsAt), endsAt: toIso(editForm.endsAt), resultsAt: toIso(editForm.resultsAt),
+        ...dates,
         durationMin: Number(editForm.durationMin),
       })));
       setMessage({ ok: true, text: `Modifications enregistrées (${targets.length} session${targets.length > 1 ? 's' : ''}).` });
@@ -386,7 +394,7 @@ export default function AdminConcoursPage() {
                   </p>
                 </button>
                 <div className="flex items-center gap-3 mt-3 pt-3 border-t border-border">
-                  <a href={s.target === 'SAGE_FEMME' ? '/concours/sage-femme' : '/concours'} target="_blank" rel="noopener noreferrer"
+                  <a href={s.target === 'RESIDENT' ? '/challenge-residanat' : s.target === 'SAGE_FEMME' ? '/concours/sage-femme' : '/concours'} target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                     <ExternalLink className="w-3.5 h-3.5" /> Page publique
                   </a>
@@ -429,7 +437,7 @@ export default function AdminConcoursPage() {
                 <input type="datetime-local" value={editForm.endsAt} min={editForm.startsAt || undefined} onChange={(e) => setEditForm({ ...editForm, endsAt: e.target.value })} className={inputCls} />
               </label>
               <label className={labelCls}>
-                <span>Publication des résultats</span>
+                <span>{editing.target === 'RESIDENT' ? 'Délibération (correction + classement)' : 'Publication des résultats'}</span>
                 <input type="datetime-local" value={editForm.resultsAt} onChange={(e) => setEditForm({ ...editForm, resultsAt: e.target.value })} className={inputCls} />
               </label>
               <label className={labelCls}>
@@ -437,10 +445,16 @@ export default function AdminConcoursPage() {
                 <input type="number" min={10} max={240} value={editForm.durationMin} onChange={(e) => setEditForm({ ...editForm, durationMin: Number(e.target.value) })} className={inputCls} />
               </label>
             </div>
+            {editing.target === 'RESIDENT' ? (
+              <p className="text-xs text-muted-foreground">
+                Les dates s’appliquent aux 3 épreuves du Challenge Résidanat. Le titre et la durée ne concernent que cette épreuve.
+              </p>
+            ) : (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={editForm.applyAll} onChange={(e) => setEditForm({ ...editForm, applyAll: e.target.checked })} className="w-4 h-4 accent-primary" />
               Appliquer aussi aux autres sessions actives (infirmier et sage-femme)
             </label>
+            )}
             <div className="flex justify-end gap-2">
               <button onClick={() => setEditing(null)} className="px-4 py-2 rounded-xl text-sm font-semibold text-muted-foreground hover:text-foreground">Annuler</button>
               <button onClick={saveEdit} disabled={savingEdit}
