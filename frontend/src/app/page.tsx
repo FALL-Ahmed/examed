@@ -144,7 +144,6 @@ export default function LandingPage() {
                   <div className="absolute z-20 mt-1 end-0 sm:end-auto sm:start-0 min-w-[15rem] bg-white rounded-md shadow-lg border border-gray-200 py-1 text-start">
                     {[
                       ...(residanatOpen ? [{ href: '/register?concours=residanat', label: lang === 'ar' ? 'مسابقة الإقامة (Résidanat)' : 'Concours de Résidanat' }] : []),
-                      { href: '/register?concours=sante', label: lang === 'ar' ? 'المسابقة الوطنية للصحة' : 'Concours de santé' },
                       { href: '/register?concours=fonction-publique', label: lang === 'ar' ? 'الوظيفة العمومية' : 'Recrutement fonction publique' },
                     ].map((o) => (
                       <Link key={o.href} href={o.href} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">{o.label}</Link>

@@ -304,7 +304,7 @@ function RegisterContent() {
             <p className="text-indigo-300 text-xs font-bold uppercase tracking-widest mb-3">
               {isResident
                 ? (isAr ? 'مسابقة الإقامة — موريتانيا' : 'Concours de Résidanat — Mauritanie')
-                : (isAr ? 'مسابقة الصحة — موريتانيا' : 'Concours de santé — Mauritanie')}
+                : (isAr ? 'التحضير للمسابقات — موريتانيا' : 'Préparation aux concours — Mauritanie')}
             </p>
             <h2 className="text-3xl font-extrabold text-white leading-tight">
               {isAr ? 'أنشئ حسابك' : 'Créez votre compte'}

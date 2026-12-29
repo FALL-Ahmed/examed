@@ -1,24 +1,6 @@
 'use client';
 import Link from 'next/link';
 
-/** Bandeau ECG dessiné (quadrillage rose + tracé), pour la carte « Concours de santé » */
-function EcgBanner() {
-  const beat = (x: number) => `L${x},60 L${x + 8},60 L${x + 12},54 L${x + 16},60 L${x + 24},60 L${x + 27},66 L${x + 31},18 L${x + 35},78 L${x + 39},60 L${x + 52},60 L${x + 58},50 L${x + 66},60`;
-  let d = 'M0,60';
-  for (let x = 10; x < 400; x += 80) d += ' ' + beat(x);
-  return (
-    <svg viewBox="0 0 400 120" preserveAspectRatio="none" className="w-full h-full" aria-hidden>
-      <defs>
-        <pattern id="ecg-s" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#f9c6d3" strokeWidth="0.5" /></pattern>
-        <pattern id="ecg-l" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#ecg-s)" /><path d="M40 0H0V40" fill="none" stroke="#f4a3b8" strokeWidth="1" /></pattern>
-      </defs>
-      <rect width="400" height="120" fill="#fdf2f5" />
-      <rect width="400" height="120" fill="url(#ecg-l)" />
-      <path d={d} fill="none" stroke="#1f2937" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** Bandeau « fonction publique » : couleurs du drapeau mauritanien */
 function PublicBanner() {
   return (
@@ -50,16 +32,6 @@ export function ConcoursCards({ lang, residanatOpen = true }: { lang: 'fr' | 'ar
       closed: !residanatOpen,
     },
     {
-      key: 'sante',
-      title: ar ? 'المسابقة الوطنية للصحة' : 'Concours de santé',
-      desc: ar
-        ? 'أكثر من 4500 سؤال للممرضين والقابلات والبيولوجيين، بالعربية والفرنسية، مع بطاقات المراجعة والامتحانات التجريبية الوطنية.'
-        : 'Plus de 4 500 QCM pour infirmiers, sages-femmes et biologistes, en français et en arabe, avec fiches mémo et examens blancs nationaux.',
-      banner: <EcgBanner />,
-      primary: { label: ar ? 'تجربة مجانية' : 'Essai gratuit', href: `/free-practice${ar ? '?lang=ar' : ''}` },
-      secondary: { label: ar ? 'سجّل' : "S'inscrire", href: '/register?concours=sante' },
-    },
-    {
       key: 'fonction-publique',
       title: ar ? 'مسابقات التوظيف في الوظيفة العمومية' : 'Recrutement fonction publique',
       desc: ar
@@ -73,7 +45,7 @@ export function ConcoursCards({ lang, residanatOpen = true }: { lang: 'fr' | 'ar
   const shown = cards.filter((c) => !c.closed); // Résidanat masqué quand les inscriptions sont fermées (admin)
   return (
     <section className="py-14 px-6 lg:px-10 bg-slate-50 border-b border-gray-100">
-      <div className={`mx-auto grid grid-cols-1 gap-6 ${shown.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'max-w-6xl md:grid-cols-3'}`}>
+      <div className={`mx-auto grid grid-cols-1 gap-6 ${shown.length === 1 ? 'max-w-md' : shown.length === 2 ? 'max-w-4xl md:grid-cols-2' : 'max-w-6xl md:grid-cols-3'}`}>
         {shown.map((c) => (
           <div key={c.key} className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col">
             <div className="h-28 bg-gray-100 overflow-hidden">{c.banner}</div>
