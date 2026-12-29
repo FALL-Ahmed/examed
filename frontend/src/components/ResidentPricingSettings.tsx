@@ -6,7 +6,7 @@ import { adminApi } from '@/lib/api';
 // Tarifs et promo du Résidanat — réglages RES_* totalement indépendants des tarifs infirmier / sage-femme / biologiste.
 const PRICE_FIELDS = [
   { key: 'RES_PRICE_1M',               label: 'Solo — 6 mois (MRU)',                fallback: '1000' },
-  { key: 'RES_PRICE_CONCOURS',         label: "Pack spécial — jusqu'au concours (MRU)", fallback: '1000' },
+  { key: 'RES_PRICE_CONCOURS',         label: 'Formule 1 an — recommandée (MRU)', fallback: '3000' },
   { key: 'RES_PRICE_GROUP_PER_PERSON', label: 'Groupe — prix par personne (MRU)',    fallback: '700' },
   { key: 'RES_GROUP_MIN_MEMBERS',      label: 'Groupe — membres minimum',            fallback: '3' },
 ];

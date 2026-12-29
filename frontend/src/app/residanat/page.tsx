@@ -41,9 +41,8 @@ export default function ResidanatPage() {
   const groupMin = pricing?.groupMin ?? 3;
   const prices = computePrices({
     soloBase: pricing?.solo1m?.price ?? 1000, perPerson: pricing?.groupPerP?.price ?? 700,
-    groupSize: groupMin, promo,
+    groupSize: groupMin, promo, concoursBase: pricing?.concours?.price ?? 3000,
   });
-  const concours = pricing?.concours?.price ?? 1000;
 
   const FEATURES = [
     { icon: Target,    title: tr('Entraînement par chapitre', 'تدريب حسب الفصل'), desc: tr('Ciblez un module ou un chapitre précis et voyez immédiatement vos points faibles.', 'ركّز على وحدة أو فصل محدد واكتشف نقاط ضعفك فوراً.') },
@@ -206,12 +205,12 @@ export default function ResidanatPage() {
               </p>
             )}
           </div>
-          <div className={`grid grid-cols-1 gap-5 items-start md:grid-cols-2 max-w-3xl mx-auto`}>
+          <div className="grid grid-cols-1 gap-5 items-start md:grid-cols-3">
             {[
               { plan: 'SOLO_1M', name: tr('Solo', 'فردي'), sub: tr('Accès pendant 6 mois', 'وصول لمدة 6 أشهر'), price: prices.solo, base: prices.soloPct ? prices.soloBase : null, best: false },
-              { plan: 'CONCOURS', name: tr('Pack spécial', 'باك خاص'), sub: tr("Jusqu'au concours · 1 an minimum", 'حتى المسابقة · سنة على الأقل'), price: concours, base: null, best: true },
+              { plan: 'CONCOURS', name: tr('1 an', 'سنة كاملة'), sub: tr('Accès pendant 1 an', 'وصول لمدة سنة'), price: prices.concours, base: prices.concoursPct ? prices.concoursBase : null, best: true },
               { plan: 'GROUP', name: tr(`Groupe de ${groupMin}`, `مجموعة من ${groupMin}`), sub: tr(`${prices.groupPerPerson} MRU par personne`, `${prices.groupPerPerson} أوقية للشخص`), price: prices.group, base: prices.groupPct ? prices.groupBase : null, best: false },
-            ].filter((p) => p.plan !== 'CONCOURS').map((p) => (
+            ].map((p) => (
               <div key={p.plan} className={`relative rounded-3xl bg-white p-6 border-2 ${p.best ? 'border-sky-500 shadow-xl shadow-sky-100' : 'border-gray-200'}`}>
                 {p.best && <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sky-600 text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">⭐ {tr('Recommandé', 'موصى به')}</span>}
                 <p className="font-extrabold text-gray-900 text-lg">{p.name}</p>

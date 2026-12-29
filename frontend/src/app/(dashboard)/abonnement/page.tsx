@@ -31,7 +31,7 @@ export default function AbonnementPage() {
   const [waPhone, setWaPhone] = useState<string | null>(null);
   const [pending, setPending] = useState(false); // paiement déjà envoyé, en attente de validation
 
-  const showPass = SHOW_PACK_SPECIAL && user?.profession !== 'resident'; // Pass Concours : pas pour les résidents
+  const showPass = SHOW_PACK_SPECIAL; // Pass Concours / Formule 1 an (résidents) : recommandé
   const [plan, setPlan] = useState<'SOLO_1M' | 'CONCOURS' | 'GROUP'>(showPass ? 'CONCOURS' : 'SOLO_1M');
   const [groupSize, setGroupSize] = useState(3);
   const [emails, setEmails] = useState('');
@@ -218,11 +218,11 @@ export default function AbonnementPage() {
             {plan === 'SOLO_1M' && <span className="absolute top-4 end-4 w-5 h-5 rounded-full bg-primary flex items-center justify-center"><Check className="w-3 h-3 text-white" /></span>}
           </button>
 
-          {/* Pass Concours (1 an, recommandé) — masqué si SHOW_PACK_SPECIAL = false ou pour un résident */}
+          {/* Pass Concours / Formule 1 an (recommandé) — masqué si SHOW_PACK_SPECIAL = false */}
           {showPass && <button type="button" onClick={() => setPlan('CONCOURS')}
             className={`relative text-start rounded-2xl border-2 p-5 transition ${plan === 'CONCOURS' ? 'border-amber-500 bg-amber-50' : 'border-amber-300 hover:border-amber-400'}`}>
             <span className="absolute -top-2.5 start-4 text-[11px] font-bold bg-amber-400 text-gray-900 px-2 py-0.5 rounded-full">⭐ {t('Recommandé', 'موصى به')}</span>
-            <p className="font-bold">{t('Pass Concours', 'باس المسابقة')}</p>
+            <p className="font-bold">{user?.profession === 'resident' ? t('1 an', 'سنة كاملة') : t('Pass Concours', 'باس المسابقة')}</p>
             <p className="text-xs text-muted-foreground mt-1">{t('Accès pendant 1 an', 'وصول كامل لمدة سنة')}</p>
             <p className="mt-4">
               {prices.concoursPct > 0 && <span className="text-sm text-muted-foreground line-through me-2">{fmt(prices.concoursBase)}</span>}
