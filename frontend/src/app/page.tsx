@@ -12,6 +12,7 @@ import { settingsApi } from '@/lib/api';
 import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import { ConcoursCards } from '@/components/ConcoursCards';
+import { ChallengeResidanatBanner } from '@/components/ChallengeResidanatBanner';
 
 export default function LandingPage() {
   const router = useRouter();
@@ -107,6 +108,9 @@ export default function LandingPage() {
           </div>
         </div>
       </nav>
+
+      {/* ── Bannière Challenge Résidanat (avant ouverture et pendant l'épreuve) ── */}
+      <ChallengeResidanatBanner />
 
       {/* ── Hero ── */}
       {/* Hero simple (style PassMedicine) : fond médical discret + encadré centré */}
