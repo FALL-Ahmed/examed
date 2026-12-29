@@ -11,8 +11,14 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 export const RC_HOME = '/challenge-residanat';
 export const RC_ID_KEY = 'residanat_challenge_id';     // candidat : { telephone, prenom, nom, ville }
 export const RC_EXAM_KEY = 'residanat_challenge_exam'; // épreuve en cours (format ExamRunner)
-export const BG = 'linear-gradient(145deg,#0f0a2e 0%,#1a1040 50%,#0d1b3e 100%)'; // fond de l'écran d'épreuve
-export const ACCENT = '#7c3aed';
+export const BG = 'linear-gradient(145deg,#0284c7 0%,#0369a1 55%,#075985 100%)'; // même fond que les Challenges infirmier / sage-femme
+export const ACCENT = 'linear-gradient(135deg,#0c4a6e,#075985)';
+
+// Même présentation que les Challenges infirmier / sage-femme, en bleu (couleur du bouton « Commencer »)
+export const TH = {
+  card: 'bg-white/20 border-white/40', softCard: 'bg-white/15 border-white/30', shadow: 'shadow-sky-900/40',
+  accent: 'linear-gradient(135deg,#0c4a6e,#075985)', headline: 'linear-gradient(135deg,#ffffff,#e0f2fe)',
+};
 
 export const rcApi = {
   challenge: () => axios.get(`${API_URL}/examen-blanc/residanat/challenge`),
@@ -68,17 +74,18 @@ export function useFrench() {
 export function Shell({ children }: { children: React.ReactNode }) {
   useFrench();
   return (
-    <div className="min-h-screen text-white" style={{ background: BG }}>
-      <nav className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-3xl mx-auto">
-        <Link href={RC_HOME} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">
+    <div className="min-h-screen text-white relative" style={{ background: BG }}>
+      <div className="fixed inset-0 opacity-[0.03] pointer-events-none"
+        style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
+      <nav className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 max-w-3xl mx-auto">
+        <Link href={RC_HOME} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400">
           <span className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: ACCENT }}>
             <BookOpen className="w-4 h-4 text-white" />
           </span>
           <span className="font-bold text-lg">Al Bourour</span>
         </Link>
-        <span className="text-sm text-white/50">Challenge Résidanat</span>
       </nav>
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 pb-16">{children}</main>
+      <main className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pb-16">{children}</main>
     </div>
   );
 }
@@ -86,7 +93,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 export function Loading() {
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: BG }}>
-      <div className="w-8 h-8 border-4 border-violet-400 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }

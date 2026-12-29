@@ -162,21 +162,9 @@ export default function ExamPage() {
   const choices = ['A', 'B', 'C', 'D', 'E'].filter((l) => allChoiceLabels[l]?.trim());
   const choiceLabels = allChoiceLabels;
 
-  const BADGE: Record<string, string> = {
-    A: 'bg-violet-100 text-violet-700 border-violet-200',
-    B: 'bg-sky-100 text-sky-700 border-sky-200',
-    C: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    D: 'bg-amber-100 text-amber-700 border-amber-200',
-    E: 'bg-rose-100 text-rose-700 border-rose-200',
-  };
-
-  const BADGE_SELECTED: Record<string, string> = {
-    A: 'bg-violet-600 text-white border-violet-600',
-    B: 'bg-sky-600 text-white border-sky-600',
-    C: 'bg-emerald-600 text-white border-emerald-600',
-    D: 'bg-amber-500 text-white border-amber-500',
-    E: 'bg-rose-600 text-white border-rose-600',
-  };
+  // Une seule couleur pour toutes les lettres : en Mode Série, aucune couleur ne doit ressembler à une correction (vert/rouge)
+  const BADGE_IDLE = 'bg-gray-100 text-gray-600 border-gray-200';
+  const BADGE_ON = 'bg-violet-600 text-white border-violet-600';
 
   function selectAnswer(letter: string) {
     setAnswers((prev) => {
@@ -316,7 +304,7 @@ export default function ExamPage() {
               >
                 <div className="flex items-center gap-3 px-4 py-3.5">
                   <span className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all
-                    ${isSelected ? (BADGE_SELECTED[letter] || 'bg-violet-600 text-white border-violet-600') : BADGE[letter]}`}>
+                    ${isSelected ? BADGE_ON : BADGE_IDLE}`}>
                     {isSelected ? <CheckCircle className="w-4 h-4" /> : letter}
                   </span>
                   <span className="text-sm text-gray-700">{choiceLabels[letter]}</span>

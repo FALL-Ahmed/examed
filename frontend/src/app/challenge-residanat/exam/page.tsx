@@ -9,7 +9,7 @@ export default function ChallengeResidanatExamPage() {
     <ExamRunner
       stateKey={RC_EXAM_KEY}
       homePath={() => RC_HOME}
-      resultsPath={`${RC_HOME}?fin=1`}
+      resultsPath={`${RC_HOME}/termine`}
       resultsNote={{ fr: 'Votre note s’affiche dès la soumission', ar: 'Votre note s’affiche dès la soumission' }}
     />
   );

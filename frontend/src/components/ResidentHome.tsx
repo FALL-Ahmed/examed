@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ChevronDown, ChevronRight, Loader2, Play, RefreshCw, TrendingUp, Timer, BookOpen, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, Play, Timer, BookOpen, Search, X, SlidersHorizontal } from 'lucide-react';
 import { themesApi, attemptsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -15,16 +14,17 @@ type Theme = { id: string; name: string; order: number; subThemes: Sub[] };
 type Stat = { attempted: number; correct: number };
 
 const SEL_KEY = 'res_home_selection_v2';
-const COUNTS = [10, 20, 30, 50, 100];
+const SERIES_SIZE = 50; // Résidanat : séries de 50 questions, sans choix
 
 /** Case à cocher avec état « partiel » */
 function Check({ checked, partial, onChange, label }: { checked: boolean; partial?: boolean; onChange: () => void; label: string }) {
   return (
     <button type="button" role="checkbox" aria-checked={partial ? 'mixed' : checked} aria-label={label} onClick={onChange}
-      className={`w-[18px] h-[18px] flex-shrink-0 rounded border-2 flex items-center justify-center transition
-        ${checked || partial ? 'bg-sky-600 border-sky-600' : 'bg-white border-gray-300 hover:border-sky-400'}`}>
-      {checked && <svg viewBox="0 0 12 12" className="w-3 h-3"><path d="M2.5 6.5l2.2 2.2L9.5 3.8" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-      {!checked && partial && <span className="w-2 h-0.5 bg-white rounded" />}
+      className={`w-4 h-4 flex-shrink-0 rounded-[4px] border flex items-center justify-center transition-colors duration-150
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40 focus-visible:ring-offset-1
+        ${checked || partial ? 'bg-sky-700 border-sky-700' : 'bg-card border-gray-400/70 hover:border-sky-700'}`}>
+      {checked && <svg viewBox="0 0 12 12" className="w-2.5 h-2.5"><path d="M2.5 6.5l2.2 2.2L9.5 3.8" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+      {!checked && partial && <span className="w-2 h-[1.5px] bg-white rounded" />}
     </button>
   );
 }
@@ -34,10 +34,25 @@ const norm = (s: string) => Array.from(s.normalize('NFD'))
   .filter((c) => { const n = c.charCodeAt(0); return n < 0x300 || n > 0x36f; }) // retire les accents
   .join('').toLowerCase();
 
-/** Pastille « fait X sur Y » */
-const Count = ({ done, total }: { done: number; total: number }) => (
-  <span className="flex-shrink-0 text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">{done} sur {total}</span>
+/** Progression : « faites / total » en chiffres alignés + barre fine (vert = justes, rouge = fausses) */
+const Progress = ({ done, total, correct }: { done: number; total: number; correct: number }) => (
+  <span className="flex items-center gap-3 flex-shrink-0">
+    <span className="hidden sm:flex w-16 h-1 rounded-full bg-secondary overflow-hidden" aria-hidden>
+      {total > 0 && done > 0 && <>
+        <span className="h-full bg-emerald-600/80" style={{ width: `${(correct / total) * 100}%` }} />
+        <span className="h-full bg-rose-500/70" style={{ width: `${((done - correct) / total) * 100}%` }} />
+      </>}
+    </span>
+    <span className="sm:w-[5.5rem] text-right text-xs tabular-nums text-muted-foreground whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 sm:bg-transparent sm:p-0">
+      <span className={done > 0 ? 'text-foreground font-medium' : ''}>{fmt(done)}</span> / {fmt(total)}
+    </span>
+  </span>
 );
+
+/** Nombre au format français avec espace insécable classique (rendu identique partout) */
+const fmt = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');
+
+const fieldLabel = 'block text-[13px] font-medium text-foreground mb-2';
 
 export function ResidentHome() {
   const router = useRouter();
@@ -48,12 +63,15 @@ export function ResidentHome() {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<'standard' | 'timed'>('standard');
   const [source, setSource] = useState<'new' | 'all'>('new');
-  const [count, setCount] = useState(20);
-  const [minutes, setMinutes] = useState(30);
+  const count = SERIES_SIZE;
+  const [minutes, setMinutes] = useState(75);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hint, setHint] = useState('');
+  useEffect(() => { setHint(''); }, [selected, source]);
 
   useEffect(() => {
     Promise.all([themesApi.all('fr'), attemptsApi.subThemeStats().catch(() => ({ data: [] }))])
@@ -76,6 +94,8 @@ export function ResidentHome() {
   const done = (s: Sub) => Math.min(stats[s.id]?.attempted ?? 0, total(s));
   const sumTotal = (subs: Sub[]) => subs.reduce((a, s) => a + total(s), 0);
   const sumDone = (subs: Sub[]) => subs.reduce((a, s) => a + done(s), 0);
+  const good = (s: Sub) => Math.min(stats[s.id]?.correct ?? 0, done(s));
+  const sumGood = (subs: Sub[]) => subs.reduce((a, s) => a + good(s), 0);
 
   const chosen = allSubs.filter((s) => selected.has(s.id));
   const found = source === 'new' ? sumTotal(chosen) - sumDone(chosen) : sumTotal(chosen);
@@ -91,8 +111,15 @@ export function ResidentHome() {
   }
 
   async function start() {
-    if (!effectiveCount || starting) return;
-    setStarting(true); setError('');
+    if (starting) return;
+    if (selected.size === 0 || !effectiveCount) {
+      setHint(selected.size === 0
+        ? 'Cochez au moins un chapitre dans la liste.'
+        : 'Aucune question disponible : vous avez déjà tout fait. Choisissez « Toutes » dans les réglages.');
+      if (selected.size === 0) document.getElementById('res-chapitres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    setStarting(true); setError(''); setHint('');
     try {
       const base = { subThemeIds: [...selected], count: effectiveCount, language: 'FR', excludeAnswered: source === 'new' };
       if (mode === 'standard') {
@@ -112,159 +139,266 @@ export function ResidentHome() {
     }
   }
 
-  if (loading) return <div className="flex justify-center py-24"><Loader2 className="w-7 h-7 animate-spin text-sky-600" /></div>;
+  if (loading) return <div className="flex justify-center py-24"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
 
   const allIds = allSubs.map((s) => s.id);
   const allOn = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someOn = allIds.some((id) => selected.has(id));
+  const doneAll = sumDone(allSubs), totalAll = sumTotal(allSubs), goodAll = sumGood(allSubs);
+  const rate = doneAll ? Math.round((goodAll / doneAll) * 100) : null;
+  const q = norm(query.trim());
+  const ctaLabel = selected.size === 0 ? 'Sélectionnez un chapitre'
+    : effectiveCount ? `Commencer · ${effectiveCount} question${effectiveCount > 1 ? 's' : ''}` : 'Aucune question disponible';
+
+  const segBtn = (on: boolean) => `flex items-center justify-center gap-1.5 h-9 rounded transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40
+    ${on ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-muted-foreground hover:text-foreground'}`;
+  const modeToggle = (
+    <>
+      <div role="radiogroup" aria-label="Mode" className="grid grid-cols-2 p-1 rounded-md bg-secondary text-[13px] font-medium">
+        {([['standard', 'Entraînement', BookOpen], ['timed', 'Examen', Timer]] as const).map(([v, l, Icon]) => (
+          <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)} className={segBtn(mode === v)}>
+            <Icon className="w-3.5 h-3.5" /> {l}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        {mode === 'standard' ? 'Correction et explication après chaque question.' : 'Toutes les questions d’abord, correction à la fin — comme le jour du concours.'}
+      </p>
+    </>
+  );
+  const sourceToggle = (
+    <>
+      <div role="radiogroup" aria-label="Quelles questions" className="grid grid-cols-2 p-1 rounded-md bg-secondary text-[13px] font-medium">
+        {([['new', 'Jamais faites'], ['all', 'Toutes']] as const).map(([v, l]) => (
+          <button key={v} type="button" role="radio" aria-checked={source === v} onClick={() => setSource(v)} className={segBtn(source === v)}>{l}</button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        {source === 'new' ? 'Seulement les questions que vous n’avez encore jamais faites.' : 'Toutes les questions du chapitre, y compris celles déjà faites (pour réviser).'}
+      </p>
+    </>
+  );
+
+  const cta = (
+    <button onClick={start} disabled={starting}
+      className="btn-shine w-full inline-flex items-center justify-center gap-2 h-11 px-5 rounded-md bg-sky-500 text-white text-sm font-bold shadow-[0_2px_10px_rgba(14,165,233,0.45)] disabled:shadow-none
+        transition-colors duration-150 hover:bg-sky-600 active:bg-sky-700
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40 focus-visible:ring-offset-2
+        disabled:bg-secondary disabled:text-muted-foreground disabled:cursor-not-allowed">
+      {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : selected.size > 0 && effectiveCount ? <Play className="w-4 h-4" /> : null}
+      {ctaLabel}
+    </button>
+  );
 
   return (
-    <div className="w-full space-y-5">
-      <div>
-        <p className="text-sm text-muted-foreground">Bonjour{user?.fullName ? `, ${user.fullName.split(' ')[0]}` : ''} 👋</p>
-        <h1 className="text-2xl font-bold">Banque de questions — Résidanat</h1>
-      </div>
-
-      {/* Barre de lancement */}
-      <div className="sticky top-2 z-20 bg-card border border-border rounded-xl shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2 px-3 py-1.5 rounded-lg border border-border bg-secondary">
-          <span className="text-xl font-bold tabular-nums">{found.toLocaleString('fr-FR')}</span>
-          <span className="text-sm font-medium">question{found > 1 ? 's' : ''} trouvée{found > 1 ? 's' : ''}</span>
+    <div className="w-full">
+      {/* En-tête : titre + état d'avancement global */}
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-8">
+        <div>
+          <p className="text-[13px] text-muted-foreground">Résidanat{user?.fullName ? ` · ${user.fullName.split(' ')[0]}` : ''}</p>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground mt-1">Banque de questions</h1>
         </div>
-        <button onClick={start} disabled={!effectiveCount || starting}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed">
-          {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-          {selected.size === 0 ? 'Cochez au moins un chapitre' : `Commencer ${effectiveCount ? `${effectiveCount} question${effectiveCount > 1 ? 's' : ''}` : ''}`}
-        </button>
-      </div>
-      {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</p>}
+        <dl className="flex gap-10">
+          <div>
+            <dt className="text-[13px] text-muted-foreground">Questions faites</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{fmt(doneAll)}<span className="text-sm font-normal text-muted-foreground"> / {fmt(totalAll)}</span></dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-muted-foreground">Taux de réussite</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{rate === null ? '—' : `${rate} %`}</dd>
+          </div>
+        </dl>
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
-        {/* Chapitres */}
-        <section className="bg-card border border-border rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Chapitres <span className="normal-case tracking-normal font-semibold text-sky-700">· {selected.size} coché{selected.size > 1 ? 's' : ''}</span>
-            </h2>
+      {error && <p role="alert" className="mb-6 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md px-4 py-2.5">{error}</p>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-start">
+        <div className="min-w-0">
+        {/* Mobile : carte collée sous la barre du haut — nombre de questions, réglages et lancement toujours visibles */}
+        <div className="lg:hidden sticky top-14 z-20 -mx-4 px-4 pt-2 pb-3 bg-background">
+          <div className="bg-card border border-border rounded-lg px-4 py-3 shadow-[0_2px_8px_rgba(16,24,40,0.06)]">
+            <div className="flex items-center gap-2">
+              <span className="h-10 inline-flex items-center px-3 rounded-md border border-border bg-secondary text-sm font-semibold tabular-nums text-foreground">
+                {selected.size > 0 ? effectiveCount : SERIES_SIZE} questions
+              </span>
+              <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Réglages de la série"
+                className="h-10 w-10 flex items-center justify-center rounded-md border border-border text-muted-foreground transition-colors duration-150 hover:text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40">
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+              <button onClick={start} disabled={starting}
+                className="btn-shine ms-auto inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-sky-500 text-white text-sm font-bold shadow-[0_2px_10px_rgba(14,165,233,0.45)] transition-colors duration-150 hover:bg-sky-600 active:bg-sky-700 disabled:shadow-none
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40 disabled:bg-secondary disabled:text-muted-foreground">
+                {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Commencer <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <button type="button" onClick={() => setSettingsOpen(true)} className="mt-2 text-left text-xs text-muted-foreground">
+              {mode === 'standard' ? 'Entraînement' : `Examen · ${minutes} min`} · {source === 'new' ? 'questions jamais faites' : 'toutes les questions'}
+              {' · '}<span className="font-medium text-sky-700">Modifier</span>
+            </button>
+            {hint && <p role="alert" className="mt-2 text-[13px] font-medium text-amber-700">{hint}</p>}
+          </div>
+        </div>
+
+        <section id="res-chapitres" aria-label="Chapitres" className="scroll-mt-40 mt-2 lg:mt-0 bg-card border border-border rounded-lg">
+          <h2 className="lg:hidden px-4 pt-4 text-[15px] font-semibold text-foreground">Chapitres</h2>
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <label htmlFor="res-search" className="sr-only">Rechercher un chapitre</label>
+              <input id="res-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un chapitre — diabète, asthme…"
+                className="w-full h-9 ps-9 pe-9 rounded-md border border-border bg-background text-sm transition-colors duration-150
+                  focus:outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15" />
+              {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer la recherche" className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>}
+            </div>
+            <span className="text-[13px] text-muted-foreground tabular-nums">
+              {selected.size === 0 ? 'Aucun chapitre sélectionné' : `${selected.size} chapitre${selected.size > 1 ? 's' : ''} sélectionné${selected.size > 1 ? 's' : ''}`}
+            </span>
             {selected.size > 0 && (
-              <button type="button" onClick={() => setSelected(new Set())} className="text-xs font-semibold text-gray-500 hover:text-red-600">Tout décocher</button>
+              <button type="button" onClick={() => setSelected(new Set())} className="text-[13px] font-medium text-sky-700 hover:text-sky-900 hover:underline underline-offset-2">Effacer</button>
             )}
           </div>
-          <div className="p-3 space-y-2">
-            <p className="text-sm text-muted-foreground px-1">Cochez un ou plusieurs chapitres (de n’importe quel module), puis lancez la série.</p>
-            <div className="relative">
-              <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un chapitre (ex. diabète, asthme…)"
-                className="w-full ps-9 pe-9 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
-              {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer" className="absolute end-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700"><X className="w-4 h-4" /></button>}
-            </div>
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border">
-              <Check checked={allOn} partial={!allOn && someOn} onChange={() => toggle(allIds)} label="Tout" />
-              <span className="flex-1 font-semibold">Tout le programme</span>
-              <span className="text-[11px] font-semibold text-gray-600">Fait {sumDone(allSubs)} sur {sumTotal(allSubs).toLocaleString('fr-FR')}</span>
-            </div>
 
-            {themes.map((th) => {
-              const q = norm(query.trim());
-              const visible = q ? th.subThemes.filter((s) => norm(s.name).includes(q)) : th.subThemes;
-              if (q && !visible.length) return null;
-              const ids = th.subThemes.map((s) => s.id);
-              const on = ids.filter((id) => selected.has(id)).length;
-              const isOpen = open.has(th.id) || !!q;
-              return (
-                <div key={th.id} className="rounded-lg border border-border overflow-hidden">
-                  <div className="flex items-center gap-3 px-3 py-2.5 bg-secondary/60">
-                    <Check checked={on === ids.length} partial={on > 0 && on < ids.length} onChange={() => toggle(ids)} label={th.name} />
-                    <button type="button" onClick={() => setOpen((p) => { const n = new Set(p); n.has(th.id) ? n.delete(th.id) : n.add(th.id); return n; })}
-                      className="flex-1 flex items-center gap-2 text-left min-w-0">
-                      {isOpen ? <ChevronDown className="w-4 h-4 flex-shrink-0 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 flex-shrink-0 text-muted-foreground" />}
-                      <span className="font-semibold truncate">{th.name}</span>
-                      <span className="hidden sm:inline text-xs text-muted-foreground flex-shrink-0">· {th.subThemes.length} chapitre{th.subThemes.length > 1 ? "s" : ""}</span>
-                    </button>
-                    <Count done={sumDone(th.subThemes)} total={sumTotal(th.subThemes)} />
-                  </div>
-                  {isOpen && (
-                    <ul>
-                      {visible.map((s) => {
-                        const k = th.subThemes.indexOf(s);
-                        const t = total(s), d = done(s), ok = Math.min(stats[s.id]?.correct ?? 0, d);
-                        return (
-                          <li key={s.id} className="relative flex items-center gap-3 px-3 py-2 border-t border-border/70 hover:bg-secondary/40">
-                            {/* Barre de progression discrète : vert = réussies, rouge = ratées */}
-                            {t > 0 && d > 0 && (
-                              <span className="absolute left-0 top-0 bottom-0 flex pointer-events-none opacity-70" style={{ width: `${(d / t) * 100}%` }}>
-                                <span className="h-full bg-emerald-100" style={{ width: `${(ok / d) * 100}%` }} />
-                                <span className="h-full bg-red-100 flex-1" />
-                              </span>
-                            )}
-                            <span className="relative w-7 text-[11px] font-bold text-sky-700 tabular-nums">{String(k + 1).padStart(2, '0')}</span>
-                            <span className="relative"><Check checked={selected.has(s.id)} onChange={() => toggle([s.id])} label={s.name} /></span>
-                            <button type="button" onClick={() => toggle([s.id])} className="relative flex-1 text-left text-sm leading-snug min-w-0">{s.name}</button>
-                            <span className="relative"><Count done={d} total={t} /></span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
+          <div className="flex items-center gap-3 px-4 h-12 border-b border-border">
+            <Check checked={allOn} partial={!allOn && someOn} onChange={() => toggle(allIds)} label="Tout le programme" />
+            <button type="button" onClick={() => toggle(allIds)} className="flex-1 text-left text-sm font-medium text-foreground">Tout le programme</button>
+            <Progress done={doneAll} total={totalAll} correct={goodAll} />
           </div>
+
+          {themes.map((th) => {
+            const visible = q ? th.subThemes.filter((s) => norm(s.name).includes(q)) : th.subThemes;
+            if (q && !visible.length) return null;
+            const ids = th.subThemes.map((s) => s.id);
+            const on = ids.filter((id) => selected.has(id)).length;
+            const isOpen = open.has(th.id) || !!q;
+            return (
+              <div key={th.id} className="border-b border-border last:border-b-0">
+                <div className="flex items-center gap-3 px-4 min-h-[48px] py-2 bg-secondary/50">
+                  <Check checked={on === ids.length} partial={on > 0 && on < ids.length} onChange={() => toggle(ids)} label={th.name} />
+                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen((p) => { const n = new Set(p); n.has(th.id) ? n.delete(th.id) : n.add(th.id); return n; })}
+                    className="flex-1 flex items-center gap-2 text-left min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40">
+                    <span className="text-[13px] sm:text-sm font-semibold leading-snug text-foreground sm:truncate">{th.name}</span>
+                    <span className="hidden sm:inline text-[13px] text-muted-foreground flex-shrink-0 tabular-nums">{th.subThemes.length} chapitres</span>
+                    <ChevronDown className={`w-4 h-4 ms-auto flex-shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />
+                  </button>
+                  <Progress done={sumDone(th.subThemes)} total={sumTotal(th.subThemes)} correct={sumGood(th.subThemes)} />
+                </div>
+                {isOpen && (
+                  <ul>
+                    {visible.map((s) => {
+                      const k = th.subThemes.indexOf(s);
+                      const isOn = selected.has(s.id);
+                      return (
+                        <li key={s.id} className={`flex items-center gap-3 ps-4 pe-4 min-h-[44px] py-2 border-t border-border/60 transition-colors duration-100 ${isOn ? 'bg-sky-700/[0.06]' : 'hover:bg-secondary/40'}`}>
+                          <Check checked={isOn} onChange={() => toggle([s.id])} label={s.name} />
+                          <span className="w-6 text-xs tabular-nums text-muted-foreground">{String(k + 1).padStart(2, '0')}</span>
+                          <button type="button" onClick={() => toggle([s.id])} className="flex-1 text-left text-[13px] sm:text-sm leading-snug text-foreground min-w-0">{s.name}</button>
+                          <Progress done={done(s)} total={total(s)} correct={good(s)} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </section>
 
-        {/* Réglages de la série */}
-        <aside className="order-first lg:order-none bg-card border border-border rounded-xl overflow-hidden lg:sticky lg:top-24">
-          <h2 className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">Mode de la série</h2>
-          <div className="p-4 space-y-5">
-            <div className="grid grid-cols-2 rounded-lg border border-sky-600 overflow-hidden text-sm font-medium">
-              {([['standard', 'Entraînement', BookOpen], ['timed', 'Examen chronométré', Timer]] as const).map(([v, l, Icon]) => (
-                <button key={v} type="button" onClick={() => setMode(v)}
-                  className={`flex items-center justify-center gap-1.5 py-2 transition ${mode === v ? 'bg-sky-600 text-white' : 'text-sky-700 hover:bg-sky-50'}`}>
-                  <Icon className="w-4 h-4" /> {l}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground -mt-2">
-              {mode === 'standard' ? 'Correction et explication immédiates après chaque question.' : 'Toutes les questions d’abord, correction à la fin, comme le jour du concours.'}
+        </div>
+
+        {/* Réglages de la série + lancement */}
+        <aside className="hidden lg:block lg:sticky lg:top-6 bg-card border border-border rounded-lg p-5">
+          <div className="hidden lg:block">
+          <h2 className="text-base font-semibold text-foreground">Nouvelle série</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+              {selected.size === 0 ? 'Sélectionnez un ou plusieurs chapitres dans la liste.' : `${fmt(found)} question${found > 1 ? 's' : ''} disponible${found > 1 ? 's' : ''} dans votre sélection.`}
             </p>
+          </div>
 
+          <div className="lg:mt-6 space-y-6">
+            <div className="hidden lg:block">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Questions</p>
-              <select value={source} onChange={(e) => setSource(e.target.value as 'new' | 'all')}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30">
-                <option value="new">Nouvelles questions uniquement</option>
-                <option value="all">Toutes les questions</option>
-              </select>
-            </div>
-
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Nombre de questions</p>
-              <div className="flex flex-wrap gap-2">
-                {COUNTS.map((n) => (
-                  <button key={n} type="button" onClick={() => { setCount(n); setMinutes(Math.max(10, Math.round(n * 1.5))); }}
-                    className={`px-3 py-1.5 rounded-lg border text-sm font-semibold transition ${count === n ? 'bg-sky-600 border-sky-600 text-white' : 'border-border hover:border-sky-400'}`}>{n}</button>
-                ))}
+                <span className={fieldLabel}>Mode</span>
+                <div role="radiogroup" aria-label="Mode" className="grid grid-cols-2 p-1 rounded-md bg-secondary text-[13px] font-medium">
+                  {([['standard', 'Entraînement', BookOpen], ['timed', 'Examen', Timer]] as const).map(([v, l, Icon]) => (
+                    <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)}
+                      className={`flex items-center justify-center gap-1.5 h-8 rounded transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40
+                        ${mode === v ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-muted-foreground hover:text-foreground'}`}>
+                      <Icon className="w-3.5 h-3.5" /> {l}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {mode === 'standard' ? 'Correction et explication après chaque question.' : 'Toutes les questions d’abord, correction à la fin — comme le jour du concours.'}
+                </p>
+                <span className={`${fieldLabel} mt-5`}>Quelles questions ?</span>
+                <div role="radiogroup" aria-label="Quelles questions" className="grid grid-cols-2 p-1 rounded-md bg-secondary text-[13px] font-medium">
+                  {([['new', 'Jamais faites'], ['all', 'Toutes']] as const).map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={source === v} onClick={() => setSource(v)}
+                      className={`h-8 rounded transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40
+                        ${source === v ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-muted-foreground hover:text-foreground'}`}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {source === 'new' ? 'Seulement les questions que vous n’avez encore jamais faites.' : 'Toutes les questions du chapitre, y compris celles déjà faites (pour réviser).'}
+                </p>
               </div>
-              {found > 0 && found < count && <p className="text-xs text-amber-700 mt-2">Seulement {found} question{found > 1 ? 's' : ''} disponible{found > 1 ? 's' : ''} avec cette sélection.</p>}
             </div>
+
+
 
             {mode === 'timed' && (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Durée</p>
-                <select value={minutes} onChange={(e) => setMinutes(parseInt(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+                <label htmlFor="res-duree" className={fieldLabel}>Durée</label>
+                <select id="res-duree" value={minutes} onChange={(e) => setMinutes(parseInt(e.target.value))}
+                  className="w-full h-9 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15">
                   {[...new Set([10, 15, 20, 30, 45, 60, 75, 90, 120, 150, minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} minutes</option>)}
                 </select>
               </div>
             )}
 
-            <div className="pt-4 border-t border-border space-y-2 text-sm">
-              <Link href="/review" className="flex items-center gap-2 text-amber-700 hover:underline"><RefreshCw className="w-4 h-4" /> Revoir mes erreurs</Link>
-              <Link href="/stats" className="flex items-center gap-2 text-sky-700 hover:underline"><TrendingUp className="w-4 h-4" /> Mes statistiques</Link>
-            </div>
+            <div className="hidden lg:block">{cta}{hint && <p role="alert" className="mt-2 text-[13px] font-medium text-amber-700">{hint}</p>}</div>
           </div>
+
         </aside>
       </div>
+
+
+      {/* Mobile : panneau de réglages (mode, questions, durée) */}
+      {settingsOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setSettingsOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="res-settings-title" onClick={(e) => e.stopPropagation()}
+            className="w-full bg-card rounded-t-2xl px-5 pt-5 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] shadow-[0_-8px_30px_rgba(16,24,40,0.12)]">
+            <div className="flex items-center justify-between">
+              <h2 id="res-settings-title" className="text-base font-semibold text-foreground">Réglages de la série</h2>
+              <button type="button" onClick={() => setSettingsOpen(false)} aria-label="Fermer" className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="mt-5 space-y-6">
+              <div>
+                <span className={fieldLabel}>Mode</span>
+                {modeToggle}
+              </div>
+              <div>
+                <span className={fieldLabel}>Quelles questions ?</span>
+                {sourceToggle}
+              </div>
+              {mode === 'timed' && (
+                <div>
+                  <label htmlFor="res-duree-m" className={fieldLabel}>Durée</label>
+                  <select id="res-duree-m" value={minutes} onChange={(e) => setMinutes(parseInt(e.target.value))}
+                    className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/15">
+                    {[...new Set([10, 15, 20, 30, 45, 60, 75, 90, 120, 150, minutes])].sort((x, y) => x - y).map((m) => <option key={m} value={m}>{m} minutes</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={() => setSettingsOpen(false)}
+              className="mt-7 w-full h-11 rounded-md bg-sky-700 text-white text-sm font-semibold transition-colors duration-150 hover:bg-sky-800">Valider</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

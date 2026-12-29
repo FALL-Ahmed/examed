@@ -468,6 +468,7 @@ export class ExamenBlancService {
       classement,
       totalParticipants: total,
       completedParticipants: allCompleted.length,
+      bestScore: allCompleted[0]?.score ?? null,
       percentile: allCompleted.length > 1 ? Math.round(((allCompleted.length - classement) / (allCompleted.length - 1)) * 100) : 100,
       timeTaken: participant.timeTaken,
       correctQ: participant.reponses.filter((r: any) => r.isCorrect).length,
@@ -1846,8 +1847,12 @@ export class ExamenBlancService {
         })
       : [];
     const first = mine[0];
+    const resultsAt = parts[0]?.resultsAt ?? null;
+    const ready = !!resultsAt && new Date() >= new Date(resultsAt);
     return {
       telephone: phone,
+      resultsAt,
+      deliberation: ready ? await this.residanatDeliberation(parts, phone) : null,
       identity: first ? { prenom: first.prenom, nom: first.nom, ville: first.ville } : null,
       parts: parts.map((s: any) => {
         const p = mine.find((m: any) => m.examenBlancId === s.id);
@@ -1864,6 +1869,38 @@ export class ExamenBlancService {
           } : null,
         };
       }),
+    };
+  }
+
+  // Délibération : classement par discipline (note puis temps) et classement à la moyenne générale
+  // (somme des notes ÷ nombre d'épreuves, parmi ceux qui ont passé toutes les épreuves). Meilleure note sans nom.
+  private async residanatDeliberation(parts: any[], phone: string) {
+    const rows: any[] = await db(this.prisma).examenBlancParticipant.findMany({
+      where: { examenBlancId: { in: parts.map((p: any) => p.id) }, isTest: false, isCompleted: true },
+      select: { examenBlancId: true, telephone: true, score: true, timeTaken: true },
+    });
+    const byScore = (a: any, b: any) => (b.score ?? 0) - (a.score ?? 0) || (a.time ?? a.timeTaken ?? 0) - (b.time ?? b.timeTaken ?? 0);
+
+    const disciplines = parts.map((s: any) => {
+      const list = rows.filter((r) => r.examenBlancId === s.id).sort(byScore);
+      const i = list.findIndex((r) => r.telephone === phone);
+      return { examenBlancId: s.id, rank: i >= 0 ? i + 1 : null, total: list.length, bestScore: list[0]?.score ?? null };
+    });
+
+    const perPhone = new Map<string, { sum: number; time: number; n: number }>();
+    for (const r of rows) {
+      const cur = perPhone.get(r.telephone) ?? { sum: 0, time: 0, n: 0 };
+      cur.sum += r.score ?? 0; cur.time += r.timeTaken ?? 0; cur.n += 1;
+      perPhone.set(r.telephone, cur);
+    }
+    const complete = [...perPhone.entries()]
+      .filter(([, v]) => v.n === parts.length)
+      .map(([tel, v]) => ({ tel, score: v.sum / parts.length, time: v.time }))
+      .sort(byScore);
+    const g = complete.findIndex((x) => x.tel === phone);
+    return {
+      general: { rank: g >= 0 ? g + 1 : null, total: complete.length, bestAverage: complete[0]?.score ?? null },
+      disciplines,
     };
   }
 
