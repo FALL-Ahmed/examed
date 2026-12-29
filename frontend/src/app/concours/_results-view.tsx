@@ -70,7 +70,7 @@ const formatDuration = (sec: number) => {
 };
 
 // Correction question par question, comme la page de résultat des examens blancs
-function CorrectionReview({ questions, isAr, accent }: { questions: any[]; isAr: boolean; accent: string }) {
+export function CorrectionReview({ questions, isAr, accent }: { questions: any[]; isAr: boolean; accent: string }) {
   const [idx, setIdx] = useState(0);
   const q = questions[idx];
   const correct = q?.correctAnswer?.toUpperCase().split(',').map((x: string) => x.trim()) ?? [];

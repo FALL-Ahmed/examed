@@ -1791,6 +1791,89 @@ export class ExamenBlancService {
     return winners;
   }
 
+  // ===== Challenge Résidanat : plusieurs épreuves (CONCOURS, target RESIDENT) sous un même numéro =====
+  // Les épreuves d'un même challenge partagent la même date d'ouverture ; ordre = ordre de création.
+  private async residanatParts() {
+    const latest = await db(this.prisma).examenBlanc.findFirst({
+      where: { isActive: true, target: 'RESIDENT', kind: 'CONCOURS' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!latest) return [];
+    return db(this.prisma).examenBlanc.findMany({
+      where: { isActive: true, target: 'RESIDENT', kind: 'CONCOURS', startsAt: latest.startsAt },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async getResidanatChallenge() {
+    const parts = await this.residanatParts();
+    const now = new Date();
+    const candidates = parts.length
+      ? await db(this.prisma).examenBlancParticipant.findMany({
+          where: { examenBlancId: { in: parts.map((p: any) => p.id) }, isTest: false },
+          distinct: ['telephone'],
+          select: { telephone: true },
+        })
+      : [];
+    return {
+      parts: parts.map((s: any) => ({
+        id: s.id,
+        title: s.title,
+        descriptionFr: s.descriptionFr,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        resultsAt: s.resultsAt,
+        totalQ: s.totalQ,
+        durationMin: s.durationMin,
+        isOpen: now >= new Date(s.startsAt) && now <= new Date(s.endsAt),
+        isClosed: now > new Date(s.endsAt),
+        isResultsReady: now >= new Date(s.resultsAt),
+      })),
+      participants: candidates.length,
+    };
+  }
+
+  // Avancement d'un numéro sur chaque épreuve (note visible dès la fin de l'épreuve)
+  async getResidanatStatus(telephone: string) {
+    const phone = normalizePhone(telephone);
+    if (phone.length !== 8) throw new BadRequestException('Numéro de téléphone invalide (8 chiffres)');
+    const parts = await this.residanatParts();
+    const mine = parts.length
+      ? await db(this.prisma).examenBlancParticipant.findMany({
+          where: { examenBlancId: { in: parts.map((p: any) => p.id) }, isTest: false, telephone: phone },
+          include: { reponses: { select: { isCorrect: true } } },
+          orderBy: { createdAt: 'asc' },
+        })
+      : [];
+    const first = mine[0];
+    return {
+      telephone: phone,
+      identity: first ? { prenom: first.prenom, nom: first.nom, ville: first.ville } : null,
+      parts: parts.map((s: any) => {
+        const p = mine.find((m: any) => m.examenBlancId === s.id);
+        return {
+          examenBlancId: s.id,
+          participation: p ? {
+            sessionId: p.sessionId,
+            isCompleted: p.isCompleted,
+            score: p.isCompleted ? p.score : null,
+            correctQ: p.isCompleted ? p.reponses.filter((r: any) => r.isCorrect).length : null,
+            answeredQ: p.reponses.length,
+            timeTaken: p.timeTaken,
+            startedAt: p.createdAt,
+          } : null,
+        };
+      }),
+    };
+  }
+
+  async startResidanatPart(dto: { nom: string; prenom: string; telephone: string; ville: string; examenBlancId: string }) {
+    const session = await db(this.prisma).examenBlanc.findUnique({ where: { id: dto.examenBlancId } });
+    if (!session || session.target !== 'RESIDENT' || session.kind !== 'CONCOURS') throw new NotFoundException('Épreuve introuvable');
+    if (!dto.prenom?.trim() || !dto.nom?.trim()) throw new BadRequestException('Nom et prénom obligatoires');
+    return this.register({ ...dto, ville: dto.ville || '', lang: 'fr' });
+  }
+
   // Retrouver sa participation au test avec son numéro (comme « Voir mes résultats » de l'examen blanc),
   // sans jamais remettre le chronomètre à zéro
   async findConcoursParticipation(target: string, telephone: string) {

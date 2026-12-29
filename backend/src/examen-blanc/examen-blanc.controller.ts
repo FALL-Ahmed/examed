@@ -76,6 +76,27 @@ export class ExamenBlancController {
     return this.service.findConcoursParticipation(body.target, body.telephone ?? '');
   }
 
+  // Challenge Résidanat (3 épreuves, un numéro = accès aux 3)
+  @Get('residanat/challenge')
+  getResidanatChallenge() {
+    return this.service.getResidanatChallenge();
+  }
+
+  @Post('residanat/challenge/status')
+  getResidanatStatus(@Body() body: { telephone: string }) {
+    return this.service.getResidanatStatus(body.telephone ?? '');
+  }
+
+  @Post('residanat/challenge/start')
+  startResidanatPart(@Req() req: any, @Body() body: { nom: string; prenom: string; telephone: string; ville: string; examenBlancId: string }) {
+    // 3 épreuves par candidat (+ reprises) : plafond plus large que l'inscription simple
+    const ip = getClientIp(req);
+    if (ip !== 'unknown' && isRateLimited(`rc-start:${ip}`, 40, 60 * 60 * 1000)) {
+      throw new BadRequestException('Trop de tentatives depuis cette connexion. Réessayez plus tard.');
+    }
+    return this.service.startResidanatPart(body);
+  }
+
   @Post('recover')
   recover(@Body() body: { telephone: string }) {
     return this.service.recoverSession(body.telephone);
