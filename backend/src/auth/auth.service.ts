@@ -23,7 +23,7 @@ const BLOCKED_EMAIL_DOMAINS = new Set([
   'getnada.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com', 'throwawaymail.com',
 ]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-const REGISTER_MAX_PER_IP = 3;
+const REGISTER_MAX_PER_IP = 20; // réseaux mobiles mauritaniens : beaucoup d’abonnés partagent la même adresse IP
 const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 import { generateDeviceFingerprint, generateVerificationCode, generateDeviceName, DeviceInfo } from '../common/utils/device.utils';
 
