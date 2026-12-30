@@ -4,14 +4,9 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { rcApi, partName, fmtHour, type Part } from '@/app/challenge-residanat/_lib';
 
-// Affichage immédiat du bandeau (titre, épreuves) ; la date, l'heure et le compte à rebours
-// ne viennent QUE du serveur (réglage admin), jamais de valeurs écrites en dur
-const DEFAULT_PARTS = [
-  ['Sciences fondamentales', 30, 40], ['Pathologie médicale', 40, 50], ['Pathologie chirurgicale', 30, 40],
-].map(([t, q, d], i) => ({
-  id: String(i), title: `Challenge Résidanat — ${t}`, startsAt: '2026-12-30T00:00:00.000Z', endsAt: '2026-12-30T23:59:00.000Z',
-  resultsAt: '2026-12-30T21:00:00.000Z', totalQ: q as number, durationMin: d as number, isOpen: false, isClosed: false, isResultsReady: false,
-})) as Part[];
+// Rien n'est écrit en dur : la bannière n'affiche que ce que le serveur a confirmé.
+// Dernière réponse gardée sur l'appareil pour un affichage immédiat aux visites suivantes.
+const CACHE_KEY = 'rc_banner_parts';
 
 const GOLD = 'linear-gradient(135deg,#fde047,#f59e0b)';
 const goldText = { background: GOLD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' } as const;
@@ -22,25 +17,28 @@ const goldText = { background: GOLD, WebkitBackgroundClip: 'text', backgroundCli
  * Contenu en français (le Résidanat est en français uniquement).
  */
 export function ChallengeResidanatBanner() {
-  const [parts, setParts] = useState<Part[]>(DEFAULT_PARTS);
-  const [loaded, setLoaded] = useState(false); // dates reçues du serveur
+  const [parts, setParts] = useState<Part[] | null>(null); // null = pas encore de réponse du serveur
   const [now, setNow] = useState<number | null>(null); // heure posée côté navigateur (évite un écart serveur/client)
 
   useEffect(() => {
     setNow(Date.now());
-    rcApi.challenge().then((r) => { if (Array.isArray(r.data.parts)) { setParts(r.data.parts); setLoaded(true); } }).catch(() => {});
+    try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (Array.isArray(c)) setParts(c); } catch {}
+    const save = (list: Part[]) => { setParts(list); try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch {} };
+    rcApi.challenge()
+      .then((r) => save(Array.isArray(r.data?.parts) ? r.data.parts : []))
+      // Challenge désactivé / supprimé (404) : on retire la bannière et on l'oublie ; panne réseau : on garde la dernière réponse
+      .catch((e) => { if (e?.response?.status === 404) save([]); });
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  if (!parts.length) return null;
+  if (!parts?.length || now === null) return null;
   const start = new Date(parts[0].startsAt).getTime();
   const end = new Date(parts[0].endsAt).getTime();
-  if (loaded && now !== null && now >= end) return null;
+  if (now >= end) return null;
 
-  const ready = loaded && now !== null;
-  const open = ready && now! >= start;
-  const left = ready ? Math.max(0, (open ? end : start) - now!) : 0;
+  const open = now >= start;
+  const left = Math.max(0, (open ? end : start) - now);
   const cd = [
     [Math.floor(left / 86400000), 'j'],
     [Math.floor((left % 86400000) / 3600000), 'h'],
@@ -80,14 +78,14 @@ export function ChallengeResidanatBanner() {
           {/* Date et heure bien visibles, compte à rebours à côté */}
           <div className="lg:text-end">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.15em] text-sky-100 whitespace-nowrap">
-              {open ? 'Clôture' : 'Ouverture'}{ready ? ` · ${new Date(open ? parts[0].endsAt : parts[0].startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}
+              {open ? 'Clôture' : 'Ouverture'} · {new Date(open ? parts[0].endsAt : parts[0].startsAt).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}
             </p>
-            <p className="text-3xl sm:text-5xl font-black tabular-nums leading-none" style={goldText}>{ready ? fmtHour(open ? parts[0].endsAt : parts[0].startsAt) : '--:--'}</p>
+            <p className="text-3xl sm:text-5xl font-black tabular-nums leading-none" style={goldText}>{fmtHour(open ? parts[0].endsAt : parts[0].startsAt)}</p>
           </div>
           <div className="flex gap-1">
             {cd.map(([v, u]) => (
               <div key={u} className="w-10 sm:w-12 rounded-lg border border-amber-200/60 bg-sky-950/35 py-1 text-center">
-                <p className="text-base sm:text-lg font-black tabular-nums leading-none" style={goldText}>{ready ? String(v).padStart(2, '0') : '--'}</p>
+                <p className="text-base sm:text-lg font-black tabular-nums leading-none" style={goldText}>{String(v).padStart(2, '0')}</p>
                 <p className="text-[9px] sm:text-[10px] text-white">{u}</p>
               </div>
             ))}
