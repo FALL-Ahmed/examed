@@ -10,7 +10,6 @@ import {
   GraduationCap, ArrowRight, Target, Users, Clock, FileText, ClipboardList, Trophy, Stethoscope, ChevronDown, Languages,
 } from 'lucide-react';
 import { settingsApi } from '@/lib/api';
-import { computePrices, SHOW_PACK_SPECIAL, type PromoSettings } from '@/lib/promo';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import { ConcoursCards } from '@/components/ConcoursCards';
 import { ChallengeResidanatBanner } from '@/components/ChallengeResidanatBanner';
@@ -19,23 +18,8 @@ export default function LandingPage() {
   const router = useRouter();
   const { loadUser } = useAuthStore();
   const { t, lang } = useLang();
-  const [pricing, setPricing] = useState<any>(null);
   const [regOpen, setRegOpen] = useState(false);
   const [residanatOpen, setResidanatOpen] = useState(true); // inscriptions Résidanat (réglage admin) — affiché d'emblée, retiré seulement si l'admin les ferme
-  const [promoSettings, setPromoSettings] = useState<PromoSettings | null>(null);
-  const promoActive = promoSettings?.active ?? false;
-  const promoDiscount = promoSettings?.discount ?? 30;
-  const promoEndDate = promoSettings?.endDate ?? null;
-  const promoIncludesGroup = promoSettings?.includesGroup ?? false;
-  // Prix promo : fixes si saisis dans l'admin, sinon pourcentage (calcul partagé)
-  const prices = computePrices({
-    soloBase: pricing?.solo1m?.price ?? 500, perPerson: pricing?.groupPerP?.price ?? 400,
-    groupSize: pricing?.groupMin ?? 3, promo: promoSettings, concoursBase: pricing?.concours?.price ?? 1400,
-  });
-  const formattedEndDate = promoEndDate
-    ? new Date(promoEndDate).toLocaleDateString(lang === 'ar' ? 'ar-TN' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-    : null;
-
   const FEATURES = [
     { icon: BookOpen,       title: t('landing.feat1.title'), subtitle: t('landing.feat1.subtitle'), desc: t('landing.feat1.desc'), color: '#818cf8' },
     { icon: Zap,            title: t('landing.feat2.title'), subtitle: t('landing.feat2.subtitle'), desc: t('landing.feat2.desc'), color: '#fbbf24' },
@@ -70,8 +54,6 @@ export default function LandingPage() {
   ];
 
   useEffect(() => {
-    settingsApi.pricing().then((r) => setPricing(r.data)).catch(() => {});
-    settingsApi.promo().then((r) => setPromoSettings(r.data)).catch(() => {});
     settingsApi.features().then((r) => setResidanatOpen(r.data.residanatRegistrationEnabled !== false)).catch(() => {});
     loadUser().then(() => {
       const u = useAuthStore.getState().user;
@@ -167,39 +149,6 @@ export default function LandingPage() {
         <ConcoursCards lang={lang} residanatOpen={residanatOpen} />
       </div>
 
-      {/* ── Chiffres clés ── */}
-      <section className="py-16 md:py-20 px-4 sm:px-6 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <SectionHead center
-            kicker={lang === 'ar' ? 'الأرقام الرئيسية' : 'Chiffres clés'}
-            title={lang === 'ar' ? 'لماذا البورور ؟' : 'Pourquoi Al Bourour ?'} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { icon: <BookOpen className="w-5 h-5" />, value: '4500+', title: lang === 'ar' ? 'سؤال لا غنى عنه' : 'QCM incontournables', desc: lang === 'ar' ? 'تغطي 100% من البرنامج الرسمي الموريتاني' : 'Couvrant 100 % du programme officiel mauritanien' },
-              { icon: <Languages className="w-5 h-5" />, value: 'FR · AR', title: lang === 'ar' ? 'متاح بالعربية والفرنسية' : 'En arabe et en français', desc: lang === 'ar' ? 'غيّر اللغة بنقرة واحدة للفهم الكامل' : 'Changez de langue en un clic pour une compréhension totale' },
-              { icon: <CheckCircle2 className="w-5 h-5" />, value: '100%', title: lang === 'ar' ? 'فهم المفاهيم' : 'Comprenez les concepts', desc: lang === 'ar' ? 'كل سؤال مرفق بشرح طبي مفصّل' : "Chaque question est suivie d'une explication médicale" },
-              { icon: <Clock className="w-5 h-5" />, value: '10 min', title: lang === 'ar' ? 'تفعيل سريع' : 'Activation express', desc: lang === 'ar' ? 'حسابك جاهز في 10 دقائق بعد الدفع' : 'Votre compte prêt en 10 min après paiement', pay: true },
-            ].map((k) => (
-              <div key={k.value} className="p-5 rounded-lg border border-gray-200 bg-white">
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-md bg-violet-50 text-violet-700 flex items-center justify-center">{k.icon}</span>
-                  <p className="text-2xl font-bold text-gray-900">{k.value}</p>
-                </div>
-                <p className="mt-3 font-semibold text-gray-900 text-sm">{k.title}</p>
-                <p className="text-sm text-gray-600 mt-1 leading-relaxed">{k.desc}</p>
-                {k.pay && (
-                  <div className="flex gap-2 mt-3">
-                    {['bankily', 'masrivi', 'sedad'].map((op) => (
-                      <img key={op} src={`/images/${op}.png`} alt={op} className="h-5 w-auto object-contain" />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── Fonctionnalités ── */}
       <section className="py-16 md:py-20 px-4 sm:px-6 bg-slate-50 border-y border-gray-100">
         <div className="max-w-6xl mx-auto">
@@ -294,139 +243,6 @@ export default function LandingPage() {
                 </div>
               )
             )}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Tarifs ── */}
-      <section id="tarifs" className="py-16 md:py-20 px-4 sm:px-6 bg-slate-50 border-t border-gray-100 scroll-mt-16">
-        <div className="max-w-5xl mx-auto">
-          <SectionHead center kicker={t('landing.pricing.badge')} title={t('landing.pricing.h2')} />
-          <p className="-mt-4 mb-8 text-center text-sm text-gray-600">
-            {lang === 'ar' ? 'هذه العروض خاصة بالمسابقة الوطنية للصحة. ' : 'Formules du concours national de santé. '}
-            {residanatOpen && (
-              <Link href="/residanat#tarifs" className="font-semibold text-violet-700 hover:underline">
-                {lang === 'ar' ? 'عروض مسابقة الإقامة ←' : 'Tarifs du Résidanat →'}
-              </Link>
-            )}
-          </p>
-
-          <div className="mb-8 rounded-lg px-6 py-7 text-center text-white" style={{ background: 'linear-gradient(135deg,#b91c1c 0%,#dc2626 40%,#f97316 100%)' }}>
-            {promoActive && (
-              <>
-                <p className="text-3xl md:text-4xl font-black tracking-tight mb-1">
-                  {prices.upTo
-                    ? (lang === 'ar' ? `خصم حتى ${prices.maxPct}% !` : `Jusqu'à -${prices.maxPct}% !`)
-                    : prices.onGroup
-                      ? (lang === 'ar' ? `-${prices.maxPct}% على جميع الخطط !` : `-${prices.maxPct}% sur tous les plans !`)
-                      : (lang === 'ar' ? `-${prices.soloPct}% على الخطة الفردية !` : `-${prices.soloPct}% sur l'offre Solo !`)}
-                </p>
-                {formattedEndDate && (
-                  <p className="text-white/85 text-base mb-3">
-                    {lang === 'ar' ? `صالح حتى ${formattedEndDate}` : `valable jusqu'au ${formattedEndDate}`}
-                  </p>
-                )}
-              </>
-            )}
-            {isNursesDay ? (
-              <>
-                <p className="text-2xl md:text-3xl font-black mb-1">
-                  {lang === 'ar' ? 'عيد الممرضين العالمي السعيد !' : 'Bonne Journée Internationale des Infirmiers !'}
-                </p>
-                <p className="text-white/90 text-base md:text-lg max-w-2xl mx-auto">
-                  {lang === 'ar'
-                    ? 'احتفالاً بهذا اليوم، استفد من عرض خاص سارٍ اليوم فقط.'
-                    : "Pour célébrer cette journée, profitez d'une offre spéciale valable aujourd'hui seulement."}
-                </p>
-              </>
-            ) : (
-              <p className="text-white/90 text-base md:text-lg max-w-2xl mx-auto">
-                {lang === 'ar'
-                  ? 'سجّل مرة واحدة، وذاكر حتى النهاية. آل بورور يرافقكم حتى باب قاعة الامتحان'
-                  : "Inscrivez-vous une fois, révisez jusqu'au bout. Al Bourour vous accompagne jusqu'à la porte de la salle d'examen."}
-              </p>
-            )}
-          </div>
-
-          <div className={`grid grid-cols-1 gap-4 items-stretch ${SHOW_PACK_SPECIAL ? 'md:grid-cols-3' : 'md:grid-cols-2 max-w-3xl mx-auto'}`}>
-
-            {/* Solo */}
-            <div className="flex flex-col bg-white rounded-lg border border-gray-200 p-6">
-              <Target className="w-6 h-6 text-violet-700 mb-4" />
-              <h3 className="font-bold text-lg text-gray-900">{t('landing.pricing.solo1.name')}</h3>
-              <p className="text-gray-500 text-sm mb-5">{t('landing.pricing.solo1.desc')}</p>
-              <div className="mb-6 flex-1">
-                {/* Prix barré d'affichage uniquement (le prix de base en base reste inchangé) */}
-                {promoActive && <p className="text-lg font-semibold text-gray-400 line-through">1500 MRU {lang === 'ar' ? 'سنوياً' : 'par an'}</p>}
-                <p className="text-3xl font-bold text-gray-900">
-                  {prices.solo}<span className="text-base font-medium text-gray-500 ms-1">MRU</span>
-                </p>
-                {promoActive && prices.soloPct > 0 && <span className="inline-block mt-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">-{prices.soloPct}%</span>}
-              </div>
-              <Link href="/register?plan=SOLO_1M"
-                className="block w-full text-center py-2.5 rounded-md font-semibold text-sm text-violet-700 border border-violet-600 hover:bg-violet-50 transition">
-                {t('landing.pricing.start')}
-              </Link>
-            </div>
-
-            {/* Pass Concours (1 an) — masqué si SHOW_PACK_SPECIAL = false (lib/promo.ts) */}
-            {SHOW_PACK_SPECIAL && (
-            <div className="relative flex flex-col bg-white rounded-lg border-2 border-violet-600 p-6">
-              <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">
-                {lang === 'ar' ? 'موصى به' : 'Recommandé'}
-              </span>
-              <Trophy className="w-6 h-6 text-violet-700 mb-4" />
-              <h3 className="font-bold text-lg text-gray-900">{lang === 'ar' ? 'باس المسابقة' : 'Pass Concours'}</h3>
-              <p className="text-gray-500 text-sm mb-5">{lang === 'ar' ? 'وصول كامل لمدة سنة' : 'Accès pendant 1 an'}</p>
-              <div className="mb-6 flex-1">
-                {prices.concoursPct > 0 && <p className="text-lg font-semibold text-gray-400 line-through">{prices.concoursBase} MRU</p>}
-                <p className="text-3xl font-bold text-gray-900">
-                  {prices.concours}<span className="text-base font-medium text-gray-500 ms-1">MRU</span>
-                </p>
-              </div>
-              <Link href="/register?plan=CONCOURS"
-                className="block w-full text-center py-2.5 rounded-md font-semibold text-sm text-white bg-violet-600 hover:bg-violet-700 transition">
-                {t('landing.pricing.start')}
-              </Link>
-            </div>
-            )}
-
-            {/* Pack Amis — recommandé tant que le Pass Concours est masqué */}
-            <div className={`relative flex flex-col bg-white rounded-lg p-6 ${SHOW_PACK_SPECIAL ? 'border border-gray-200' : 'border-2 border-violet-600'}`}>
-              {!SHOW_PACK_SPECIAL && (
-                <span className="absolute -top-3 start-6 bg-violet-600 text-white text-xs font-semibold px-2.5 py-1 rounded">
-                  {lang === 'ar' ? 'موصى به' : 'Recommandé'}
-                </span>
-              )}
-              <Users className="w-6 h-6 text-violet-700 mb-4" />
-              <h3 className="font-bold text-lg text-gray-900">{t('landing.pricing.group.name')}</h3>
-              <p className="text-gray-500 text-sm">{lang === 'ar' ? 'لمدة 6 أشهر' : 'Accès pendant 6 mois'}</p>
-              <p className="text-violet-700 text-sm font-semibold mb-4 mt-1">
-                {lang === 'ar' ? 'ادفع لـ 2، وتعالوا 3!' : 'Payez pour 2, venez à 3 !'}
-              </p>
-              <div className="mb-6 flex-1">
-                {promoActive && promoIncludesGroup && (
-                  <p className="text-lg font-semibold text-gray-400 line-through">
-                    3000 MRU {lang === 'ar' ? 'سنوياً' : 'par an'}
-                  </p>
-                )}
-                <p className="text-3xl font-bold text-gray-900">
-                  {prices.group}<span className="text-base font-medium text-gray-500 ms-1">MRU</span>
-                </p>
-                {promoActive && promoIncludesGroup && (
-                  <span className="inline-block mt-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">-{prices.groupPct}%</span>
-                )}
-                <p className="text-sm text-gray-600 mt-2">
-                  {lang === 'ar'
-                    ? `بطاقة بـ ${prices.groupPerPerson} MRU للشخص وأنتم مسجلون!`
-                    : `Un billet de ${prices.groupPerPerson} MRU chacun et vous êtes inscrits !`}
-                </p>
-              </div>
-              <Link href="/register?plan=GROUP"
-                className={`block w-full text-center py-2.5 rounded-md font-semibold text-sm transition ${SHOW_PACK_SPECIAL ? 'text-violet-700 border border-violet-600 hover:bg-violet-50' : 'text-white bg-violet-600 hover:bg-violet-700'}`}>
-                {t('landing.pricing.group.create')}
-              </Link>
-            </div>
           </div>
         </div>
       </section>

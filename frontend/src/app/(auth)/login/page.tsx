@@ -1,4 +1,5 @@
 'use client';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -55,12 +56,6 @@ export default function LoginPage() {
   const [groupError, setGroupError] = useState('');
 
   useEffect(() => { setMounted(true); }, []);
-
-  const STATS = [
-    { value: '4 400+', label: t('login.stat1') },
-    { value: '50+',  label: t('login.stat2') },
-    { value: '24/7', label: t('login.stat3') },
-  ];
 
   const FEATURES = [
     { icon: Stethoscope, text: t('login.feat1') },
@@ -167,10 +162,7 @@ export default function LoginPage() {
 
           {/* Logo */}
           <div className={`flex items-center gap-3 transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}>
-            <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center backdrop-blur-sm">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-white font-bold text-xl tracking-tight">{t('app.name')}</span>
+            <BrandLogo className="h-10" />
           </div>
 
           {/* Main copy */}
@@ -204,15 +196,6 @@ export default function LoginPage() {
               ))}
             </div>
 
-            {/* Stats row */}
-            <div className={`grid grid-cols-3 gap-4 transition-all duration-700 delay-[400ms] ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-              {STATS.map((s) => (
-                <div key={s.label} className="border border-white/10 rounded-2xl p-4 bg-white/5 backdrop-blur-sm">
-                  <p className="text-2xl font-extrabold text-white">{s.value}</p>
-                  <p className="text-white/45 text-xs mt-0.5 leading-tight">{s.label}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </div>
@@ -226,10 +209,7 @@ export default function LoginPage() {
 
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center justify-center gap-3 mb-10">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-lg shadow-violet-500/30">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-xl">{t('app.name')}</span>
+            <BrandLogo className="h-10" />
           </div>
 
           {deviceStep ? (

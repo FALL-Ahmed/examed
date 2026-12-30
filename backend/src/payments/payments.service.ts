@@ -109,6 +109,39 @@ export class PaymentsService {
     });
   }
 
+  /**
+   * Paiement reçu hors plateforme (WhatsApp, guichet…) : l'admin l'enregistre directement, déjà validé.
+   * offered = Premium offert (montant 0). activate = active / prolonge l'abonnement de la durée de la formule ;
+   * à laisser décoché si l'abonnement a déjà été donné à la main (évite de compter les jours deux fois).
+   */
+  async adminRecordPayment(
+    userId: string, adminId: string,
+    dto: { amount?: number; planType?: string; operator?: string; offered?: boolean; activate?: boolean; durationDays?: number },
+    receipt?: Express.Multer.File,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Utilisateur introuvable');
+    const amount = dto.offered ? 0 : Number(dto.amount);
+    if (!dto.offered && (!Number.isFinite(amount) || amount <= 0)) throw new BadRequestException('Indiquez le montant payé, ou cochez « Offert ».');
+    const days = dto.durationDays && dto.durationDays > 0 ? Math.round(dto.durationDays) : planDays(dto.planType);
+    const receiptUrl = receipt ? await this.storage.uploadReceipt(receipt) : undefined;
+
+    if (dto.activate) {
+      const now = new Date();
+      const base = user.subscriptionEnd && user.subscriptionEnd > now ? new Date(user.subscriptionEnd) : now;
+      base.setDate(base.getDate() + days);
+      await this.prisma.user.update({ where: { id: userId }, data: { role: 'PREMIUM', subscriptionEnd: base } });
+    }
+
+    return this.prisma.payment.create({
+      data: {
+        userId, amount, durationDays: days, paymentMethod: 'MOBILE_MONEY',
+        operator: dto.operator || undefined, planType: dto.planType || 'SOLO_1M',
+        receiptUrl, status: 'VALIDATED', validatedBy: adminId, validatedAt: new Date(),
+      } as any,
+    });
+  }
+
   async markPaymentGifted(paymentId: string) {
     return this.prisma.payment.update({
       where: { id: paymentId },

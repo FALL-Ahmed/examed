@@ -202,6 +202,26 @@ export class AdminController {
     return this.paymentsService.rejectPayment(id, req.user.sub, body.reason);
   }
 
+  // Enregistrer un paiement reçu hors plateforme (capture facultative), éventuellement offert
+  @Post('users/:id/payments')
+  @UseInterceptors(FileInterceptor('receipt', {
+    storage: memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const ok = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.mimetype);
+      cb(ok ? null : new BadRequestException('Type de fichier non autorisé'), ok);
+    },
+  }))
+  recordPayment(@Param('id') id: string, @Req() req: any, @Body() body: any, @UploadedFile() receipt?: Express.Multer.File) {
+    const flag = (v: any) => v === true || v === 'true';
+    return this.paymentsService.adminRecordPayment(id, req.user.sub, {
+      amount: body.amount !== undefined ? Number(body.amount) : undefined,
+      planType: body.planType, operator: body.operator,
+      offered: flag(body.offered), activate: flag(body.activate),
+      durationDays: body.durationDays ? Number(body.durationDays) : undefined,
+    }, receipt);
+  }
+
   @Post('payments/:id/mark-gifted')
   markPaymentGifted(@Param('id') id: string) {
     return this.paymentsService.markPaymentGifted(id);

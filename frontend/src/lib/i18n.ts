@@ -402,7 +402,7 @@ export const translations = {
     // ─── Login brand panel ─────────────────────────────────────────────────
     'login.brand.tag': 'Sciences Infirmières · Mauritanie',
     'login.brand.title1': 'La référence en',
-    'login.brand.title2': 'sciences infirmières',
+    'login.brand.title2': 'concours médicaux et paramédicaux',
     'login.brand.sub': 'La plateforme QCM dédiée aux étudiants infirmiers et soignants de Mauritanie. Préparez votre concours à votre rythme.',
     'login.feat1': 'QCM en soins infirmiers et sciences médicales',
     'login.feat2': 'Contenu validé par des médecins et infirmiers',
@@ -845,7 +845,7 @@ export const translations = {
     // ─── Login brand panel ─────────────────────────────────────────────────
     'login.brand.tag': 'علوم التمريض · موريتانيا',
     'login.brand.title1': 'المرجع في',
-    'login.brand.title2': 'علوم التمريض',
+    'login.brand.title2': 'المسابقات الطبية وشبه الطبية',
     'login.brand.sub': 'منصة QCM مخصصة لطلاب التمريض والعاملين في الصحة بموريتانيا. استعدّ لمسابقتك بالوتيرة التي تناسبك.',
     'login.feat1': 'أسئلة في التمريض والعلوم الطبية',
     'login.feat2': 'محتوى معتمد من أطباء وممرضين',

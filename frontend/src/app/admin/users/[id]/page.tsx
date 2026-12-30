@@ -52,6 +52,94 @@ function ReceiptModal({ url, onClose }: { url: string; onClose: () => void }) {
   );
 }
 
+
+const OPERATORS = ['BANKILY', 'MASRIVI', 'SEDAD', 'AUTRE'];
+const PLANS: [string, string][] = [['SOLO_1M', 'Solo · 6 mois'], ['CONCOURS', '1 an'], ['GROUP', 'Groupe · 6 mois']];
+
+/** Paiement reçu hors plateforme (WhatsApp…) : enregistré directement comme validé, avec ou sans capture. */
+function RecordPaymentForm({ user, onDone, onCancel }: { user: any; onDone: () => void; onCancel: () => void }) {
+  const alreadyPremium = !!user.subscriptionEnd && new Date(user.subscriptionEnd) > new Date();
+  const [amount, setAmount] = useState('');
+  const [planType, setPlanType] = useState('SOLO_1M');
+  const [operator, setOperator] = useState('BANKILY');
+  const [offered, setOffered] = useState(false);
+  const [activate, setActivate] = useState(!alreadyPremium);
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const days = planType === 'CONCOURS' ? 365 : 180;
+
+  async function save() {
+    setErr('');
+    if (!offered && !(Number(amount) > 0)) return setErr('Indiquez le montant payé, ou cochez « Offert ».');
+    const fd = new FormData();
+    if (!offered) fd.append('amount', String(Number(amount)));
+    fd.append('planType', planType);
+    fd.append('operator', operator);
+    fd.append('offered', String(offered));
+    fd.append('activate', String(activate));
+    if (file) fd.append('receipt', file);
+    setSaving(true);
+    try { await adminApi.recordPayment(user.id, fd); onDone(); }
+    catch (e: any) { setErr(e?.response?.data?.message || 'Erreur lors de l’enregistrement'); }
+    finally { setSaving(false); }
+  }
+
+  const input = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400';
+  const label = 'block text-xs font-semibold text-slate-500 space-y-1.5';
+  return (
+    <div className="bg-white rounded-2xl border border-blue-200 shadow-sm p-5 space-y-4">
+      <div>
+        <p className="font-semibold text-slate-900">Enregistrer un paiement</p>
+        <p className="text-xs text-slate-500 mt-0.5">Paiement reçu hors du site (WhatsApp, virement…). Il sera enregistré directement comme validé.</p>
+      </div>
+      <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <input type="checkbox" checked={offered} onChange={(e) => setOffered(e.target.checked)} className="w-4 h-4 accent-violet-600" />
+        🎁 Premium offert (pas de paiement)
+      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label className={label}><span>Montant payé (MRU)</span>
+          <input type="number" min={1} inputMode="numeric" value={offered ? '' : amount} disabled={offered}
+            placeholder={offered ? 'Offert' : 'ex. 700'} onChange={(e) => setAmount(e.target.value)} className={input} />
+        </label>
+        <label className={label}><span>Formule</span>
+          <select value={planType} onChange={(e) => setPlanType(e.target.value)} className={input}>
+            {PLANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+        <label className={label}><span>Opérateur</span>
+          <select value={operator} onChange={(e) => setOperator(e.target.value)} disabled={offered} className={input}>
+            {OPERATORS.map((o) => <option key={o} value={o}>{o === 'AUTRE' ? 'Autre' : o.charAt(0) + o.slice(1).toLowerCase()}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className={label}><span>Capture du paiement (facultatif · image ou PDF, 5 Mo max)</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold hover:file:bg-slate-200" />
+      </label>
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input type="checkbox" checked={activate} onChange={(e) => setActivate(e.target.checked)} className="w-4 h-4 mt-0.5 accent-blue-600" />
+        <span>
+          Activer / prolonger l’abonnement de {days} jours
+          {alreadyPremium && (
+            <span className="block text-xs text-amber-600 mt-0.5">
+              Déjà Premium jusqu’au {new Date(user.subscriptionEnd).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} : laissez décoché si ces jours correspondent déjà à ce paiement.
+            </span>
+          )}
+        </span>
+      </label>
+      {err && <p className="text-sm text-red-600">{err}</p>}
+      <div className="flex justify-end gap-2">
+        <button onClick={onCancel} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-500 hover:text-slate-800">Annuler</button>
+        <button onClick={save} disabled={saving}
+          className="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60">
+          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -70,6 +158,7 @@ export default function UserDetailPage() {
   const [emailError, setEmailError] = useState('');
   const [renewModal, setRenewModal] = useState(false);
   const [customDays, setCustomDays] = useState('');
+  const [recordOpen, setRecordOpen] = useState(false);
 
   useEffect(() => { load(); }, [id]);
 
@@ -223,7 +312,7 @@ export default function UserDetailPage() {
           </button>
           <button onClick={() => { setNewEmail(user.email); setEmailError(''); setEmailModal(true); }} disabled={processing}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-50">
-            <Mail className="w-3.5 h-3.5" /> Email
+            <Mail className="w-3.5 h-3.5" /> Changer l’email
           </button>
           <button onClick={() => { setNewPwd(''); setPwdModal(true); }} disabled={processing}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-50">
@@ -452,9 +541,19 @@ export default function UserDetailPage() {
       {/* Tab: Paiements */}
       {tab === 'paiements' && (
         <div className="space-y-3">
+          {recordOpen ? (
+            <RecordPaymentForm user={user} onCancel={() => setRecordOpen(false)} onDone={() => { setRecordOpen(false); load(); }} />
+          ) : (
+            <div className="flex justify-end">
+              <button onClick={() => setRecordOpen(true)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition">
+                + Enregistrer un paiement
+              </button>
+            </div>
+          )}
           {!user.payments?.length ? (
             <div className="bg-white rounded-2xl border border-dashed border-slate-200 py-14 text-center">
-              <p className="text-slate-400 text-sm">Aucun paiement soumis</p>
+              <p className="text-slate-400 text-sm">Aucun paiement enregistré</p>
             </div>
           ) : user.payments.map((p: any) => {
             const receiptUrl = p.receiptUrl ? (p.receiptUrl.startsWith('http') ? p.receiptUrl : `${API_URL}${p.receiptUrl}`) : null;

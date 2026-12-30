@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
@@ -396,7 +396,8 @@ export class AdminService {
   async changeUserEmail(userId: string, newEmail: string) {
     const email = newEmail.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing && existing.id !== userId) throw new Error('Email déjà utilisé');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BadRequestException('Adresse email invalide');
+    if (existing && existing.id !== userId) throw new BadRequestException('Cet email est déjà utilisé par un autre compte');
     return this.prisma.user.update({ where: { id: userId }, data: { email } });
   }
 

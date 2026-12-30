@@ -211,6 +211,7 @@ export const adminApi = {
   validatePayment: (id: string, gifted = false) => api.post(`/admin/payments/${id}/validate`, { gifted }),
   rejectPayment: (id: string, reason?: string) => api.post(`/admin/payments/${id}/reject`, { reason }),
   markPaymentGifted: (id: string) => api.post(`/admin/payments/${id}/mark-gifted`),
+  recordPayment: (userId: string, data: FormData) => api.post(`/admin/users/${userId}/payments`, data),
   previewPdf: (file: File, lang = 'fr') => {
     const fd = new FormData();
     fd.append('file', file);
