@@ -457,6 +457,23 @@ export class AdminService {
     return { questions, total, page, totalPages: Math.ceil(total / limit) };
   }
 
+  /** QCM actifs avec une image : dans l'énoncé (imageUrl) ou dans la correction (image hébergée insérée dans l'explication). */
+  async getQuestionsWithImages(target: string) {
+    const rows = await this.prisma.question.findMany({
+      where: {
+        isActive: true,
+        subTheme: { theme: { target } },
+        OR: [{ imageUrl: { startsWith: 'http' } }, { explanation: { contains: 'question-images/' } }],
+      },
+      select: {
+        id: true, text: true, choiceA: true, choiceB: true, choiceC: true, choiceD: true, choiceE: true,
+        correctAnswer: true, explanation: true, imageUrl: true,
+        subTheme: { select: { name: true, order: true, theme: { select: { id: true, name: true, order: true } } } },
+      },
+    });
+    return rows.sort((a, b) => a.subTheme.theme.order - b.subTheme.theme.order || a.subTheme.order - b.subTheme.order);
+  }
+
   async updateQuestion(id: string, data: any) {
     return this.prisma.question.update({ where: { id }, data });
   }

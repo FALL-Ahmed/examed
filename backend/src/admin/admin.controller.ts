@@ -157,6 +157,12 @@ export class AdminController {
     return this.adminService.getQuestions(page ? parseInt(page) : 1, 20, themeId, search, subThemeId, language, target, inactive === 'true');
   }
 
+  // Quiz en images (outil admin temporaire) : QCM illustrés d'un parcours (Résidanat par défaut)
+  @Get('questions/with-images')
+  getQuestionsWithImages(@Query('target') target?: string) {
+    return this.adminService.getQuestionsWithImages(target || 'RESIDENT');
+  }
+
   @Put('questions/:id')
   updateQuestion(@Param('id') id: string, @Body() body: any) {
     return this.adminService.updateQuestion(id, body);

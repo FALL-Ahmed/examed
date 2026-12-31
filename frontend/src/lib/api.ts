@@ -195,6 +195,7 @@ export const adminApi = {
   deleteUser: (id: string) => api.delete(`/admin/users/${id}`),
   revokeDevice: (deviceId: string) => api.delete(`/admin/devices/${deviceId}`),
   questions: (params?: any) => api.get('/admin/questions', { params }),
+  questionsWithImages: (target = 'RESIDENT') => api.get('/admin/questions/with-images', { params: { target } }),
   updateQuestion: (id: string, data: any) => api.put(`/admin/questions/${id}`, data),
   deleteQuestion: (id: string) => api.delete(`/admin/questions/${id}`),
   uploadQuestionImage: (id: string, file: File) => {
