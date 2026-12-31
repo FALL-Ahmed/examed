@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { adminApi, settingsApi, pushApi } from '@/lib/api';
+import { adminApi, settingsApi } from '@/lib/api';
+import { disablePush, enablePush, syncPush } from '@/lib/push';
 import {
   Users, FileText, CreditCard, AlertCircle, Settings, Loader2, CheckCircle,
   Smartphone, MessageCircle, UserPlus, TrendingUp, Zap,
@@ -83,6 +84,7 @@ export default function AdminDashboard() {
   const [savedEmail, setSavedEmail] = useState(false);
   const [deviceVerif, setDeviceVerif] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushError, setPushError] = useState('');
   const [pushLoading, setPushLoading] = useState(false);
   const [promoEnabled, setPromoEnabled] = useState(false);
   const [promoDiscount, setPromoDiscount] = useState('30');
@@ -102,11 +104,7 @@ export default function AdminDashboard() {
   const [savedPromoBio, setSavedPromoBio] = useState(false);
 
   useEffect(() => {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      navigator.serviceWorker.ready.then((reg) =>
-        reg.pushManager.getSubscription().then((sub) => setPushEnabled(!!sub))
-      ).catch(() => {});
-    }
+    syncPush().then(setPushEnabled).catch(() => {});
     adminApi.stats().then((r) => setStats(r.data)).catch(() => {});
     adminApi.registrationsPerDay(regDays).then((r) => setRegData(r.data)).catch(() => {});
     adminApi.getSettings().then((r) => {
@@ -173,32 +171,13 @@ export default function AdminDashboard() {
   }
   async function togglePush() {
     if (pushLoading) return;
-    setPushLoading(true);
+    setPushLoading(true); setPushError('');
     try {
-      if (pushEnabled) {
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          await pushApi.unsubscribe(sub.endpoint).catch(() => {});
-          await sub.unsubscribe();
-        }
-        setPushEnabled(false);
-      } else {
-        const { data } = await pushApi.vapidKey();
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: data.publicKey,
-        });
-        const json = sub.toJSON();
-        await pushApi.subscribe({
-          endpoint: sub.endpoint,
-          p256dh: json.keys!.p256dh,
-          auth: json.keys!.auth,
-        });
-        setPushEnabled(true);
-      }
-    } catch { /* permission refusée ou erreur */ }
+      if (pushEnabled) await disablePush(); else await enablePush();
+      setPushEnabled(!pushEnabled);
+    } catch (err: any) {
+      setPushError(err?.response?.data?.message || err?.message || "Impossible d'activer les notifications.");
+    }
     setPushLoading(false);
   }
 
@@ -468,6 +447,7 @@ export default function AdminDashboard() {
           <div>
             <p className="text-sm font-semibold flex items-center gap-1.5">🔔 Notifications paiements</p>
             <p className="text-xs text-muted-foreground mt-0.5">{pushEnabled ? 'Activées sur cet appareil.' : 'Recevoir un push à chaque paiement en attente.'}</p>
+            {pushError && <p role="alert" className="text-xs text-red-600 mt-1">{pushError}</p>}
           </div>
           <button type="button" onClick={togglePush} disabled={pushLoading}
             className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 disabled:opacity-60 ${pushEnabled ? 'bg-primary' : 'bg-border'}`}>

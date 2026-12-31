@@ -4,6 +4,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore } from '@/lib/auth-store';
 import { adminApi } from '@/lib/api';
+import { syncPush } from '@/lib/push';
 import { Users, FileText, CreditCard, Upload, BarChart2, LogOut, Shield, PieChart, Sun, Moon, Menu, X, Trophy, Globe, FlaskConical, Download, UserSearch, Gift, Medal, Image as ImageIcon } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
 import { useLang } from '@/components/LanguageProvider';
@@ -42,6 +43,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       const u = useAuthStore.getState().user;
       if (!u) router.push('/login');
       else if (u.role !== 'ADMIN') router.push('/login');
+      else syncPush().catch(() => {}); // appareil abonné : on s'assure que le serveur le connaît toujours
     });
     adminApi.stats().then((r) => setPendingCount(r.data.pendingPayments ?? 0)).catch(() => {});
   }, []);
@@ -132,7 +134,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <SidebarContent onNav={() => setMobileOpen(false)} />
       </aside>
 
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Mobile topbar */}
         <header className="lg:hidden sticky top-0 z-30 bg-slate-900 text-white h-14 flex items-center justify-between px-4 shadow-md">
           <button onClick={() => setMobileOpen(true)}>

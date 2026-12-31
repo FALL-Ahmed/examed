@@ -39,10 +39,12 @@ export class PushService implements OnModuleInit {
     await Promise.allSettled(
       subs.map(async (sub) => {
         try {
-          await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload);
+          await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { urgency: 'high' }); // livré même téléphone en veille
         } catch (err: any) {
           if (err.statusCode === 410 || err.statusCode === 404) {
             await this.prisma.adminPushSubscription.delete({ where: { id: sub.id } });
+          } else {
+            console.error(`Push non envoyé (${err.statusCode ?? 'réseau'}) :`, err.body || err.message);
           }
         }
       }),

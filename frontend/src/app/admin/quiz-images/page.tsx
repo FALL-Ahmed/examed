@@ -106,7 +106,7 @@ export default function QuizImagesPage() {
     return (
       <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-3">
         <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-gray-500 dark:text-gray-400 truncate">
+          <span className="min-w-0 text-gray-500 dark:text-gray-400 truncate">
             {q.subTheme.theme.name} · {String(q.subTheme.order).padStart(2, '0')} {q.subTheme.name}
           </span>
           <span className="flex items-center gap-3 shrink-0">
