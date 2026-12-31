@@ -3,9 +3,10 @@
 // (image dans l'énoncé ou dans la correction). Même carte de question que l'entraînement des résidents.
 // Correction calculée ici, rien n'est enregistré.
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, RotateCcw, Image as ImageIcon } from 'lucide-react';
+import { ChevronDown, Loader2, RotateCcw, Image as ImageIcon } from 'lucide-react';
 import { adminApi } from '@/lib/api';
 import { QuestionCard } from '@/components/QuestionCard';
+import { groupByDiscipline } from '@/lib/residanat-disciplines';
 
 interface Q {
   id: string; text: string;
@@ -15,6 +16,7 @@ interface Q {
 }
 
 const norm = (s: string) => s.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean).sort().join(',');
+const chapKey = (q: Q) => `${q.subTheme.theme.id}:${q.subTheme.order}`;
 const hasStatementImg = (q: Q) => (q.imageUrl ?? '').startsWith('http');
 
 function shuffle<T>(arr: T[]): T[] {
@@ -27,6 +29,8 @@ export default function QuizImagesPage() {
   const [all, setAll] = useState<Q[] | null>(null);
   const [error, setError] = useState('');
   const [themeId, setThemeId] = useState<string>('all');
+  const [chosen, setChosen] = useState<Set<string>>(new Set()); // chapitres cochés (aucun = tous)
+  const [openDisc, setOpenDisc] = useState<Set<string>>(new Set()); // disciplines dépliées
   const [onlyStatement, setOnlyStatement] = useState(false);
   const [mix, setMix] = useState(true);
   const [queue, setQueue] = useState<Q[] | null>(null);
@@ -49,9 +53,32 @@ export default function QuizImagesPage() {
     return [...m.values()].sort((a, b) => a.order - b.order);
   }, [all]);
 
-  const selection = useMemo(() => (all ?? []).filter((q) =>
+  const pool = useMemo(() => (all ?? []).filter((q) =>
     (themeId === 'all' || q.subTheme.theme.id === themeId) && (!onlyStatement || hasStatementImg(q))),
   [all, themeId, onlyStatement]);
+
+  // Module → disciplines → chapitres : uniquement ceux qui ont des QCM illustrés
+  const tree = useMemo(() => themes.map((t) => {
+    const chapters = new Map<string, { key: string; name: string; order: number; count: number }>();
+    for (const q of pool) {
+      if (q.subTheme.theme.id !== t.id) continue;
+      const c = chapters.get(chapKey(q)) ?? { key: chapKey(q), name: q.subTheme.name, order: q.subTheme.order, count: 0 };
+      c.count++; chapters.set(c.key, c);
+    }
+    return { ...t, groups: groupByDiscipline(t.order, [...chapters.values()].sort((a, b) => a.order - b.order)) };
+  }).filter((t) => t.groups.some((g) => g.subs.length)), [themes, pool]);
+
+  // Une coche masquée par un filtre (module, image dans l'énoncé) ne compte pas
+  const checked = pool.filter((q) => chosen.has(chapKey(q)));
+  const selection = checked.length ? checked : pool;
+  const nbChapters = new Set(checked.map(chapKey)).size;
+
+  const toggle = (keys: string[]) => setChosen((prev) => {
+    const next = new Set(prev);
+    const allOn = keys.every((k) => next.has(k));
+    keys.forEach((k) => (allOn ? next.delete(k) : next.add(k)));
+    return next;
+  });
 
   function start() {
     setQueue(mix ? shuffle(selection) : selection);
@@ -134,6 +161,61 @@ export default function QuizImagesPage() {
           <button className={chip(themeId === 'all')} onClick={() => setThemeId('all')}>Tous · {all.length}</button>
           {themes.map((t) => (
             <button key={t.id} className={chip(themeId === t.id)} onClick={() => setThemeId(t.id)}>{t.name} · {t.count}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Disciplines et chapitres</h2>
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {nbChapters === 0 ? 'Rien de coché : tous les chapitres' : `${nbChapters} chapitre${nbChapters > 1 ? 's' : ''} choisi${nbChapters > 1 ? 's' : ''}`}
+            {nbChapters > 0 && <button type="button" onClick={() => setChosen(new Set())} className="ms-2 font-semibold text-blue-600 hover:underline">Effacer</button>}
+          </span>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+          {tree.map((t) => (
+            <div key={t.id} className="divide-y divide-gray-100 dark:divide-gray-700">
+              {themeId === 'all' && <p className="px-4 py-2 text-xs font-bold text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/40">{t.name}</p>}
+              {t.groups.map((g) => {
+                const key = `${t.id}:${g.name}`;
+                const keys = g.subs.map((c) => c.key);
+                const on = keys.filter((k) => chosen.has(k)).length;
+                const isOpen = openDisc.has(key);
+                return (
+                  <div key={key}>
+                    <div className="flex items-center gap-3 px-4 py-2.5">
+                      <input type="checkbox" aria-label={g.name} checked={on === keys.length}
+                        ref={(el) => { if (el) el.indeterminate = on > 0 && on < keys.length; }} onChange={() => toggle(keys)} />
+                      <button type="button" aria-expanded={isOpen}
+                        onClick={() => setOpenDisc((p) => { const n = new Set(p); n.has(key) ? n.delete(key) : n.add(key); return n; })}
+                        className="flex-1 min-w-0 flex items-center gap-2 text-left">
+                        <span className="min-w-0 sm:flex sm:items-center sm:gap-2">
+                          <span className="block text-sm font-semibold text-gray-900 dark:text-white">{g.name}</span>
+                          <span className="block text-xs text-gray-500 dark:text-gray-400">{g.subs.length} chapitre{g.subs.length > 1 ? 's' : ''}</span>
+                        </span>
+                        <span className="ms-auto flex-shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">{g.subs.reduce((n, c) => n + c.count, 0)} QCM</span>
+                        <ChevronDown className={`w-4 h-4 flex-shrink-0 text-gray-400 transition-transform ${isOpen ? '' : '-rotate-90'}`} />
+                      </button>
+                    </div>
+                    {isOpen && (
+                      <ul className="pb-2">
+                        {g.subs.map((c) => (
+                          <li key={c.key}>
+                            <label className="flex items-center gap-3 ps-10 pe-4 py-2 text-sm text-gray-700 dark:text-gray-200 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                              <input type="checkbox" checked={chosen.has(c.key)} onChange={() => toggle([c.key])} />
+                              <span className="w-6 text-xs tabular-nums text-gray-500 dark:text-gray-400">{String(c.order).padStart(2, '0')}</span>
+                              <span className="flex-1 min-w-0">{c.name}</span>
+                              <span className="flex-shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">{c.count} QCM</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ))}
         </div>
       </section>
