@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, Loader2, Play, Timer, BookOpen, Search, X, SlidersHorizontal } from 'lucide-react';
 import { themesApi, attemptsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth-store';
+import { groupByDiscipline } from '@/lib/residanat-disciplines';
 
 /**
  * Écran d'accueil des résidents (style « banque de questions ») :
@@ -61,6 +62,7 @@ export function ResidentHome() {
   const [stats, setStats] = useState<Record<string, Stat>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [openDisc, setOpenDisc] = useState<Set<string>>(new Set()); // disciplines dépliées (repliées par défaut)
   const [mode, setMode] = useState<'standard' | 'timed'>('standard');
   const [source, setSource] = useState<'new' | 'all'>('new');
   const count = SERIES_SIZE;
@@ -278,26 +280,57 @@ export function ResidentHome() {
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpen((p) => { const n = new Set(p); n.has(th.id) ? n.delete(th.id) : n.add(th.id); return n; })}
                     className="flex-1 flex items-center gap-2 text-left min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40">
                     <span className="text-[13px] sm:text-sm font-semibold leading-snug text-foreground sm:truncate">{th.name}</span>
-                    <span className="hidden sm:inline text-[13px] text-muted-foreground flex-shrink-0 tabular-nums">{th.subThemes.length} chapitres</span>
+                    <span className="hidden sm:inline text-[13px] text-muted-foreground flex-shrink-0 tabular-nums">{groupByDiscipline(th.order, th.subThemes).filter((g) => g.name).length} disciplines · {th.subThemes.length} chapitres</span>
                     <ChevronDown className={`w-4 h-4 ms-auto flex-shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />
                   </button>
                   <Progress done={sumDone(th.subThemes)} total={sumTotal(th.subThemes)} correct={sumGood(th.subThemes)} />
                 </div>
                 {isOpen && (
-                  <ul>
-                    {visible.map((s) => {
-                      const k = th.subThemes.indexOf(s);
-                      const isOn = selected.has(s.id);
+                  <div>
+                    {/* Disciplines du module (programme officiel), chacune repliable et cochable en entier */}
+                    {groupByDiscipline(th.order, th.subThemes).map((g) => {
+                      const gVisible = q ? g.subs.filter((s) => norm(s.name).includes(q)) : g.subs;
+                      if (q && !gVisible.length) return null;
+                      const key = `${th.id}:${g.name}`;
+                      const gIds = g.subs.map((s) => s.id);
+                      const gOn = gIds.filter((id) => selected.has(id)).length;
+                      const gOpen = openDisc.has(key) || !!q || !g.name;
                       return (
-                        <li key={s.id} className={`flex items-center gap-3 ps-4 pe-4 min-h-[44px] py-2 border-t border-border/60 transition-colors duration-100 ${isOn ? 'bg-sky-700/[0.06]' : 'hover:bg-secondary/40'}`}>
-                          <Check checked={isOn} onChange={() => toggle([s.id])} label={s.name} />
-                          <span className="w-6 text-xs tabular-nums text-muted-foreground">{String(k + 1).padStart(2, '0')}</span>
-                          <button type="button" onClick={() => toggle([s.id])} className="flex-1 text-left text-[13px] sm:text-sm leading-snug text-foreground min-w-0">{s.name}</button>
-                          <Progress done={done(s)} total={total(s)} correct={good(s)} />
-                        </li>
+                        <div key={key} className="border-t border-border/60">
+                          {g.name && (
+                            <div className="flex items-center gap-3 ps-6 pe-4 min-h-[44px] py-2">
+                              <Check checked={gOn === gIds.length} partial={gOn > 0 && gOn < gIds.length} onChange={() => toggle(gIds)} label={g.name} />
+                              <button type="button" aria-expanded={gOpen}
+                                onClick={() => setOpenDisc((p) => { const n = new Set(p); n.has(key) ? n.delete(key) : n.add(key); return n; })}
+                                className="flex-1 flex items-center gap-2 text-left min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/40">
+                                <span className="min-w-0 sm:flex sm:items-center sm:gap-2">
+                                  <span className="block text-[13px] sm:text-sm font-bold leading-snug text-foreground">{g.name}</span>
+                                  <span className="block text-xs text-muted-foreground sm:flex-shrink-0 tabular-nums">{g.subs.length} chapitre{g.subs.length > 1 ? 's' : ''}</span>
+                                </span>
+                                <ChevronDown className={`w-4 h-4 ms-auto flex-shrink-0 text-muted-foreground transition-transform duration-200 ${gOpen ? '' : '-rotate-90'}`} />
+                              </button>
+                              <Progress done={sumDone(g.subs)} total={sumTotal(g.subs)} correct={sumGood(g.subs)} />
+                            </div>
+                          )}
+                          {gOpen && (
+                            <ul>
+                              {gVisible.map((s) => {
+                                const isOn = selected.has(s.id);
+                                return (
+                                  <li key={s.id} className={`flex items-center gap-3 ${g.name ? 'ps-10' : 'ps-4'} pe-4 min-h-[44px] py-2 border-t border-border/40 transition-colors duration-100 ${isOn ? 'bg-sky-700/[0.06]' : 'hover:bg-secondary/40'}`}>
+                                    <Check checked={isOn} onChange={() => toggle([s.id])} label={s.name} />
+                                    <span className="w-6 text-xs tabular-nums text-muted-foreground">{String(s.order).padStart(2, '0')}</span>
+                                    <button type="button" onClick={() => toggle([s.id])} className="flex-1 text-left text-[13px] sm:text-sm leading-snug text-foreground min-w-0">{s.name}</button>
+                                    <Progress done={done(s)} total={total(s)} correct={good(s)} />
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
                       );
                     })}
-                  </ul>
+                  </div>
                 )}
               </div>
             );

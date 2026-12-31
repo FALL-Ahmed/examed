@@ -13,6 +13,7 @@ import { isSubLocked, isThemeLocked, lockedQuestionCount } from '@/lib/freemium'
 import { ThemeSearchInput } from '@/components/ThemeSearchInput';
 import { sentenceCase } from '@/lib/utils';
 import { BadgeSelect } from '@/components/BadgeSelect';
+import { groupByDiscipline } from '@/lib/residanat-disciplines';
 
 const PRACTICE_KEY = 'practice_state';
 
@@ -367,7 +368,12 @@ function PracticePageInner() {
                     newBadgeLabel={lang === 'ar' ? 'جديد' : 'Nouveau'}
                     options={[
                       { value: '', label: t('practice.allThemes') },
-                      ...subThemes.map((s: any) => ({ value: s.id, label: sentenceCase(s.name), count: s._count.questions, locked: isSubLocked(user, s) })),
+                      // Résidents : chapitres rangés par discipline, avec leur numéro officiel
+                      ...(user?.profession === 'resident'
+                        ? groupByDiscipline<any>(selectedTheme.order, subThemes).flatMap((g) => g.subs.map((s) => ({
+                            value: s.id, label: `${s.order} – ${sentenceCase(s.name)}`, count: s._count.questions, locked: isSubLocked(user, s), group: g.name,
+                          })))
+                        : subThemes.map((s: any) => ({ value: s.id, label: sentenceCase(s.name), count: s._count.questions, locked: isSubLocked(user, s) }))),
                     ]}
                   />
                 </div>

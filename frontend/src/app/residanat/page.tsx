@@ -10,6 +10,7 @@ import {
 import { useLang } from '@/components/LanguageProvider';
 import { LanguageSwitcherLight } from '@/components/LanguageSwitcher';
 import { publicApi, settingsApi } from '@/lib/api';
+import { groupByDiscipline } from '@/lib/residanat-disciplines';
 import { computePrices, type PromoSettings } from '@/lib/promo';
 
 // Page publique du Résidanat : bilingue (comme l'accueil), contenu des QCM en français uniquement.
@@ -151,17 +152,25 @@ export default function ResidanatPage() {
                     {subs.length > 0 && <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />}
                   </button>
                   {isOpen && (
-                    <ol className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 border-t border-gray-100 pt-4" dir="ltr">
-                      {subs.map((s: any, k: number) => (
-                        <li key={s.id} className="flex items-center gap-3 py-2 border-b border-gray-50">
-                          <span className="w-8 h-8 flex-shrink-0 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold flex items-center justify-center tabular-nums">
-                            {String(k + 1).padStart(2, '0')}
-                          </span>
-                          <span className="flex-1 min-w-0 text-sm text-gray-800 leading-snug">{s.name}</span>
-                          <span className="flex-shrink-0 text-xs text-gray-400 tabular-nums">{s._count?.questions ?? 0} QCM</span>
-                        </li>
+                    <div className="px-5 pb-5 border-t border-gray-100 pt-4 space-y-6" dir="ltr">
+                      {/* Chapitres rangés par discipline, avec leur numéro officiel */}
+                      {groupByDiscipline<any>(m.order, subs).map((g) => (
+                        <div key={g.name}>
+                          {g.name && <h3 className="text-sm font-bold text-gray-900 mb-1">{g.name} <span className="font-normal text-gray-500">({g.subs.length})</span></h3>}
+                          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
+                            {g.subs.map((s) => (
+                              <li key={s.id} className="flex items-center gap-3 py-2 border-b border-gray-50">
+                                <span className="w-8 h-8 flex-shrink-0 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold flex items-center justify-center tabular-nums">
+                                  {String(s.order).padStart(2, '0')}
+                                </span>
+                                <span className="flex-1 min-w-0 text-sm text-gray-800 leading-snug">{s.name}</span>
+                                <span className="flex-shrink-0 text-xs text-gray-400 tabular-nums">{s._count?.questions ?? 0} QCM</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       ))}
-                    </ol>
+                    </div>
                   )}
                 </div>
               );
