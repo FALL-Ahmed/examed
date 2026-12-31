@@ -8,6 +8,7 @@ import { useLang } from '@/components/LanguageProvider';
 import { sentenceCase, resolveImageUrl, splitExplanation } from '@/lib/utils';
 import { ExplanationImages } from '@/components/ExplanationImages';
 import { useAuthStore } from '@/lib/auth-store';
+import { launchSeries, recallSeries, type Pool, type SeriesConfig } from '@/lib/series';
 
 export default function ResultsPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -25,7 +26,8 @@ export default function ResultsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'correct' | 'wrong'>('all');
   const [reviewLoading, setReviewLoading] = useState(false);
-  const [retryLoading, setRetryLoading] = useState(false);
+  const [retryLoading, setRetryLoading] = useState<Pool | null>(null);
+  const [seriesError, setSeriesError] = useState('');
   const [natStats, setNatStats] = useState<{ avg: number; percentile: number; total: number; estimated?: boolean; distribution?: { min: number; h: number }[] } | null>(null);
   const [prevAttempts, setPrevAttempts] = useState<{ id: string; score: number; correctQ: number; totalQ: number; completedAt: string }[]>([]);
   const [globalAvg, setGlobalAvg] = useState<number | null>(null);
@@ -77,23 +79,30 @@ export default function ResultsPage() {
   const mins = Math.floor(review.timeTaken / 60);
   const secs = review.timeTaken % 60;
 
-  async function startPracticeRetry() {
-    setRetryLoading(true);
+  // Nouvelle série avec les mêmes réglages ; à défaut (ancienne série), ceux de l'adresse de la page
+  const series: SeriesConfig | null = review.mode === 'REVIEW' ? null : recallSeries(attemptId) ?? {
+    mode: fromPractice ? 'PRACTICE' : 'EXAM',
+    themeId: practiceThemeId, subThemeId: practiceSubThemeId,
+    count: fromPractice ? practiceCount : review.totalQ,
+    durationMinutes: fromPractice ? undefined : Math.ceil(review.totalQ * 1.5),
+    language: lang.toUpperCase(),
+  };
+  const wholeProgram = !series?.themeId && !series?.subThemeId && !series?.subThemeIds?.length;
+
+  async function startSeries(pool: Pool) {
+    if (!series || retryLoading) return;
+    setRetryLoading(pool); setSeriesError('');
     try {
-      const { data } = await attemptsApi.start({
-        mode: 'PRACTICE',
-        themeId: practiceThemeId,
-        subThemeId: practiceSubThemeId,
-        count: practiceCount,
-        language: lang.toUpperCase(),
-      });
-      localStorage.setItem('practice_state', JSON.stringify({
-        session: data,
-        currentIndex: 0,
-        answers: Array(data.questions.length).fill(null),
-      }));
-      router.push('/practice');
-    } catch {} finally { setRetryLoading(false); }
+      router.push(await launchSeries(series, pool));
+    } catch (err: any) {
+      const msg = err?.response?.data?.message;
+      setSeriesError(msg === 'Aucune question disponible'
+        ? pool === 'new'
+          ? (isAr ? 'لا توجد أسئلة جديدة هنا: لقد أجبت عن كل شيء. اختر «إعادة الأسئلة القديمة».' : 'Vous avez déjà fait toutes les questions de ces chapitres. Choisissez « Refaire d’anciennes questions ».')
+          : (isAr ? 'لا توجد أسئلة متاحة.' : 'Aucune question disponible pour ce choix.')
+        : msg || (isAr ? 'تعذر بدء السلسلة. حاول مرة أخرى.' : 'Impossible de lancer la série. Réessayez.'));
+      setRetryLoading(null);
+    }
   }
 
   async function startSessionReview() {
@@ -156,6 +165,34 @@ export default function ResultsPage() {
           ))}
         </div>
       </div>
+
+      {/* ── Nouvelle série : questions nouvelles, anciennes ou mixtes ── */}
+      {series && (
+        <section className="bg-card border border-border rounded-2xl p-5">
+          <h3 className="font-bold">{isAr ? 'ماذا تريد أن تفعل الآن؟' : 'Que voulez-vous faire maintenant ?'}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {wholeProgram ? (isAr ? 'كل البرنامج' : 'Tout le programme') : (isAr ? 'نفس الفصول' : 'Mêmes chapitres')} · {series.count} {isAr ? 'سؤال' : 'questions'}
+            {series.durationMinutes ? ` · ${series.durationMinutes} ${isAr ? 'دقيقة' : 'min'}` : ''}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+            {([
+              ['new', isAr ? 'أسئلة جديدة' : 'Faire de nouvelles questions', isAr ? 'أسئلة لم تجب عنها من قبل' : 'Des questions que vous n’avez jamais faites'],
+              ['old', isAr ? 'إعادة الأسئلة القديمة' : 'Refaire d’anciennes questions', isAr ? 'أسئلة سبق أن أجبت عنها، للمراجعة' : 'Des questions que vous avez déjà faites, pour réviser'],
+              ['mixed', isAr ? 'خلط الاثنين' : 'Mélanger les deux', isAr ? 'نصف أسئلة جديدة ونصف أسئلة قديمة' : 'Moitié nouvelles questions, moitié anciennes'],
+            ] as [Pool, string, string][]).map(([pool, label, desc]) => (
+              <button key={pool} type="button" onClick={() => startSeries(pool)} disabled={!!retryLoading}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-start hover:border-primary hover:bg-secondary transition disabled:opacity-50">
+                <span>
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{desc}</span>
+                </span>
+                {retryLoading === pool && <span className="w-4 h-4 flex-shrink-0 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+              </button>
+            ))}
+          </div>
+          {seriesError && <p role="alert" className="mt-3 text-sm text-red-600">{seriesError}</p>}
+        </section>
+      )}
 
       {/* ── Bloc unifié : Progression & Stats nationales ── */}
       {natStats && (() => {
@@ -379,19 +416,9 @@ export default function ResultsPage() {
       })()}
 
       {/* ── Actions ── */}
-      <div className="grid grid-cols-2 gap-3">
-        {fromPractice ? (
-          <button
-            onClick={startPracticeRetry}
-            disabled={retryLoading}
-            className="flex items-center justify-center gap-2 py-3 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition disabled:opacity-40">
-            {retryLoading
-              ? <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              : <RotateCcw className="w-4 h-4" />}
-            {t('results.retry')}
-          </button>
-        ) : (
-          <Link href={review.mode === 'REVIEW' ? '/review' : '/exam'}
+      <div className={`grid gap-3 ${series ? '' : 'grid-cols-2'}`}>
+        {!series && (
+          <Link href="/review"
             className="flex items-center justify-center gap-2 py-3 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition">
             <RotateCcw className="w-4 h-4" /> {t('results.retry')}
           </Link>

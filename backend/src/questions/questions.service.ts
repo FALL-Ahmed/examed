@@ -6,6 +6,8 @@ import { professionToTarget, residentThemeGuard } from '../common/utils/professi
 
 const FREE_DAILY_LIMIT = 3;
 
+export type QuestionPool = 'new' | 'old' | 'mixed';
+
 @Injectable()
 export class QuestionsService {
   constructor(
@@ -22,6 +24,7 @@ export class QuestionsService {
     language?: string;
     excludeAnsweredToday?: boolean;
     excludeAnswered?: boolean;
+    pool?: QuestionPool;
     freemiumOnly?: boolean;
   }) {
     // Vérifier quota FREE
@@ -81,6 +84,8 @@ export class QuestionsService {
       }
     }
 
+    if (opts.pool) return this.pickFromPool(userId, where, opts.pool, opts.count || 1);
+
     // « Nouvelles questions uniquement » : jamais répondues par l'utilisateur
     if (opts.excludeAnswered) {
       const done = await this.prisma.userAnswer.findMany({ where: { userId }, select: { questionId: true }, distinct: ['questionId'] });
@@ -109,10 +114,38 @@ export class QuestionsService {
     });
   }
 
+  /** Tirage aléatoire parmi les questions jamais faites, déjà faites, ou moitié-moitié (complété si un côté manque) */
+  private async pickFromPool(userId: string, where: any, pool: QuestionPool, count: number) {
+    const [candidates, answered] = await Promise.all([
+      this.prisma.question.findMany({ where, select: { id: true } }),
+      this.prisma.userAnswer.findMany({ where: { userId }, select: { questionId: true }, distinct: ['questionId'] }),
+    ]);
+    const done = new Set(answered.map((a) => a.questionId));
+    const shuffle = (ids: string[]) => {
+      for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+      return ids;
+    };
+    const fresh = shuffle(candidates.map((q) => q.id).filter((id) => !done.has(id)));
+    const old = shuffle(candidates.map((q) => q.id).filter((id) => done.has(id)));
+
+    let picked: string[];
+    if (pool === 'mixed') {
+      const nOld = Math.min(old.length, Math.max(Math.floor(count / 2), count - fresh.length));
+      picked = shuffle([...old.slice(0, nOld), ...fresh.slice(0, count - nOld)]);
+    } else {
+      picked = (pool === 'new' ? fresh : old).slice(0, count);
+    }
+
+    const rows = await this.prisma.question.findMany({ where: { id: { in: picked } }, include: { subTheme: { include: { theme: true } } } });
+    const order = new Map(picked.map((id, i) => [id, i]));
+    return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  }
+
   async getForExam(userId: string, userRole: string, opts: {
     themeId?: string;
     subThemeIds?: string[];
     excludeAnswered?: boolean;
+    pool?: QuestionPool;
     count: number;
     language?: string;
   }) {
@@ -148,6 +181,8 @@ export class QuestionsService {
     subFilter.theme = themeFilterExam;
     where.subTheme = subFilter;
     if (userRole === 'FREEMIUM') where.AND = [FREEMIUM_QUESTION_FILTER];
+
+    if (opts.pool) return this.pickFromPool(userId, where, opts.pool, opts.count);
 
     // Mélanger aléatoirement
     const questions = await this.prisma.question.findMany({

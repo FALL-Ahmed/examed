@@ -35,6 +35,10 @@ class StartAttemptDto {
   // Uniquement des questions jamais répondues par l'utilisateur (« nouvelles questions »)
   @IsOptional() @IsBoolean()
   excludeAnswered?: boolean;
+
+  // Questions jamais faites, déjà faites, ou moitié-moitié
+  @IsOptional() @IsIn(['new', 'old', 'mixed'])
+  pool?: 'new' | 'old' | 'mixed';
 }
 
 class SubmitAnswerDto {

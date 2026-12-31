@@ -77,9 +77,10 @@ export default function ExamPage() {
   }, []);
 
   // Persist to localStorage whenever state changes
+  const finishedRef = useRef(false); // série envoyée : ne plus rien réenregistrer
   const saveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!session) return;
+    if (!session || finishedRef.current) return;
     if (saveRef.current) clearTimeout(saveRef.current);
     saveRef.current = setTimeout(() => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -107,7 +108,8 @@ export default function ExamPage() {
   sessionRef.current = session;
 
   const finishExam = useCallback(async () => {
-    if (submitting) return;
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     setSubmitting(true);
     // Cancel any pending debounced save so it can't overwrite the removal below
     if (saveRef.current) { clearTimeout(saveRef.current); saveRef.current = null; }
@@ -126,7 +128,7 @@ export default function ExamPage() {
 
     try { await attemptsApi.finish(attemptId); } catch {}
     router.push(`/exam/${attemptId}/results`);
-  }, [submitting, attemptId]);
+  }, [attemptId]);
 
   // Auto-finish if time had expired while the exam was paused
   useEffect(() => {
@@ -323,15 +325,30 @@ export default function ExamPage() {
           >
             <ChevronLeft className="w-4 h-4" /> Précédent
           </button>
-          <span className="text-xs text-gray-400">{currentIndex + 1} / {total}</span>
-          <button
-            onClick={() => setCurrentIndex((i) => Math.min(total - 1, i + 1))}
-            disabled={currentIndex === total - 1}
-            className="flex items-center gap-1 px-4 py-2 rounded-xl border border-gray-200 font-medium text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition"
-          >
-            Suivant <ChevronRight className="w-4 h-4" />
-          </button>
+          <span className={`text-xs text-gray-400 ${currentIndex === total - 1 ? 'hidden sm:inline' : ''}`}>{currentIndex + 1} / {total}</span>
+          {currentIndex === total - 1 ? (
+            <button
+              onClick={finishExam}
+              disabled={submitting}
+              className="flex items-center gap-1.5 gradient-primary text-white px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-90 transition disabled:opacity-60"
+            >
+              <Send className="w-3.5 h-3.5" /> {submitting ? 'Envoi…' : 'Terminer la série'}
+            </button>
+          ) : (
+            <button
+              onClick={() => setCurrentIndex((i) => Math.min(total - 1, i + 1))}
+              className="flex items-center gap-1 px-4 py-2 rounded-xl border border-gray-200 font-medium text-sm text-gray-600 hover:bg-gray-50 transition"
+            >
+              Suivant <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
+        {currentIndex === total - 1 && answered < total && (
+          <p className="text-sm text-amber-700 text-end">
+            {total - answered} question{total - answered > 1 ? 's' : ''} sans réponse.{' '}
+            <button type="button" onClick={() => { setShowGrid(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="font-semibold underline underline-offset-2">Voir lesquelles</button>
+          </p>
+        )}
       </div>
     </div>
   );

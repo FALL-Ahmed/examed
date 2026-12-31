@@ -9,6 +9,7 @@ import { isThemeLocked, lockedQuestionCount } from '@/lib/freemium';
 import { ThemeSearchInput } from '@/components/ThemeSearchInput';
 import { useLang } from '@/components/LanguageProvider';
 import { sentenceCase } from '@/lib/utils';
+import { rememberSeries } from '@/lib/series';
 import { BadgeSelect } from '@/components/BadgeSelect';
 
 export default function ExamConfigPage() {
@@ -51,6 +52,10 @@ export default function ExamConfigPage() {
         count: config.count,
         durationMinutes: config.durationMinutes,
         language: lang.toUpperCase(),
+      });
+      rememberSeries(data.attemptId, {
+        mode: 'EXAM', themeId: config.themeId || undefined, count: config.count,
+        durationMinutes: config.durationMinutes, language: lang.toUpperCase(),
       });
       localStorage.setItem('exam_state', JSON.stringify({
         attemptId: data.attemptId,

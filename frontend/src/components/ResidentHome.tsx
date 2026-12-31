@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, Loader2, Play, Timer, BookOpen, Search, X, SlidersHorizontal } from 'lucide-react';
 import { themesApi, attemptsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/auth-store';
+import { rememberSeries } from '@/lib/series';
 import { groupByDiscipline } from '@/lib/residanat-disciplines';
 
 /**
@@ -126,10 +127,12 @@ export function ResidentHome() {
       const base = { subThemeIds: [...selected], count: effectiveCount, language: 'FR', excludeAnswered: source === 'new' };
       if (mode === 'standard') {
         const { data } = await attemptsApi.start({ mode: 'PRACTICE', ...base });
+        rememberSeries(data.attemptId, { mode: 'PRACTICE', subThemeIds: base.subThemeIds, count: SERIES_SIZE, language: 'FR' });
         localStorage.setItem('practice_state', JSON.stringify({ session: data, currentIndex: 0, answers: Array(data.questions.length).fill(null) }));
         router.push('/practice');
       } else {
         const { data } = await attemptsApi.start({ mode: 'EXAM', ...base, durationMinutes: minutes });
+        rememberSeries(data.attemptId, { mode: 'EXAM', subThemeIds: base.subThemeIds, count: SERIES_SIZE, durationMinutes: minutes, language: 'FR' });
         localStorage.setItem('exam_state', JSON.stringify({ attemptId: data.attemptId, session: data, answers: {}, marked: {}, currentIndex: 0, remainingSeconds: data.timeLimit ?? null, savedAt: Date.now() }));
         router.push(`/exam/${data.attemptId}`);
       }

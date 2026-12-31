@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { isResident, professionToTarget } from '../common/utils/profession';
 import { PrismaService } from '../prisma/prisma.service';
-import { QuestionsService } from '../questions/questions.service';
+import { QuestionsService, QuestionPool } from '../questions/questions.service';
 import { UsersService } from '../users/users.service';
 import { FREEMIUM_QUESTION_FILTER } from '../common/utils/role.utils';
 
@@ -38,6 +38,7 @@ export class AttemptsService {
     themeIds?: string[];
     excludeAnsweredToday?: boolean;
     excludeAnswered?: boolean;
+    pool?: QuestionPool;
     subThemeId?: string;
     subThemeIds?: string[];
     count?: number;
@@ -61,6 +62,7 @@ export class AttemptsService {
         themeId: dto.themeId,
         subThemeIds: dto.subThemeIds,
         excludeAnswered: dto.excludeAnswered,
+        pool: dto.pool,
         count: dto.count || 20,
         language: dto.language,
       });
@@ -105,6 +107,7 @@ export class AttemptsService {
         language: dto.language,
         excludeAnsweredToday: dto.excludeAnsweredToday,
         excludeAnswered: dto.excludeAnswered,
+        pool: dto.pool,
         freemiumOnly,
       });
     }

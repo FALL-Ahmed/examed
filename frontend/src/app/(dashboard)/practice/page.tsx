@@ -12,6 +12,7 @@ import { useFreemiumMilestone } from '@/lib/use-freemium-milestone';
 import { isSubLocked, isThemeLocked, lockedQuestionCount } from '@/lib/freemium';
 import { ThemeSearchInput } from '@/components/ThemeSearchInput';
 import { sentenceCase } from '@/lib/utils';
+import { rememberSeries } from '@/lib/series';
 import { BadgeSelect } from '@/components/BadgeSelect';
 import { groupByDiscipline } from '@/lib/residanat-disciplines';
 
@@ -108,6 +109,10 @@ function PracticePageInner() {
         subThemeId: config.subThemeId || undefined,
         count: Math.min(config.count, maxAvailable),
         language: lang.toUpperCase(),
+      });
+      rememberSeries(data.attemptId, {
+        mode: 'PRACTICE', themeId: config.themeId || undefined, subThemeId: config.subThemeId || undefined,
+        count: config.count, language: lang.toUpperCase(),
       });
       setSession(data);
       setCurrentIndex(0);
