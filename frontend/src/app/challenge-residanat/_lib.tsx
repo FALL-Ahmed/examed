@@ -12,6 +12,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 export const RC_HOME = '/challenge-residanat';
 export const RC_ID_KEY = 'residanat_challenge_id';     // candidat : { telephone, prenom, nom, ville }
 export const RC_EXAM_KEY = 'residanat_challenge_exam'; // épreuve en cours (format ExamRunner)
+export const RC_TEST_KEY = 'concours_test_state';       // test admin (?mode=test) : ignore les dates, hors classement
 export const BG = 'linear-gradient(145deg,#0284c7 0%,#0369a1 55%,#075985 100%)'; // même fond que les Challenges infirmier / sage-femme
 export const ACCENT = 'linear-gradient(135deg,#0c4a6e,#075985)';
 

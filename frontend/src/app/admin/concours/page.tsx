@@ -104,31 +104,37 @@ function RecentList({ ranking, lang }: { ranking: any; lang: 'all' | 'fr' | 'ar'
 // Lance une épreuve de test (ignore les dates, hors classement) dans un nouvel onglet
 function TestButton({ session }: { session: any }) {
   const [loading, setLoading] = useState<'fr' | 'ar' | null>(null);
+  const resident = session.target === 'RESIDENT';
+  // Uniquement les langues qui ont des questions (Résidanat : français seul)
+  const langs = (['fr', 'ar'] as const).filter((l) => (l === 'ar' ? session.questionIdsAr : session.questionIdsFr)?.length);
   async function start(lang: 'fr' | 'ar') {
     setLoading(lang);
+    // Onglet ouvert dès le clic : après l'attente du serveur, le navigateur le bloquerait
+    const tab = window.open('', '_blank');
     try {
       const { data } = await examenBlancApi.adminTestSession(session.id, lang);
       localStorage.setItem('concours_test_state', JSON.stringify({
         sessionId: data.sessionId, examenBlancId: data.examenBlancId, isTest: true,
         durationMin: data.durationMin, totalQ: data.totalQ, startedAt: data.startedAt,
         endsAt: data.endsAt, resultsAt: data.resultsAt, participant: data.participant,
-        questions: data.questions, target: session.target, answers: {},
+        questions: data.questions, target: session.target, title: session.title, answers: {},
       }));
-      window.open(`/concours/exam?mode=test&target=${session.target}`, '_blank');
+      const url = `${resident ? '/challenge-residanat' : '/concours'}/exam?mode=test&target=${session.target}`;
+      if (tab) tab.location.href = url; else window.location.href = url;
     } catch (err: any) {
+      tab?.close();
       alert(err.response?.data?.message || 'Erreur lors du démarrage du test');
     } finally {
       setLoading(null);
     }
   }
   return (
-    <div className="flex items-center gap-1">
-      <FlaskConical className="w-3.5 h-3.5 text-muted-foreground" />
-      <span className="text-xs font-semibold text-muted-foreground">Tester</span>
-      {(['fr', 'ar'] as const).map((l) => (
-        <button key={l} onClick={() => start(l)} disabled={!!loading}
-          className="text-xs font-semibold px-2 py-0.5 rounded-md border border-border hover:bg-secondary transition disabled:opacity-50">
-          {loading === l ? <Loader2 className="w-3 h-3 animate-spin" /> : l.toUpperCase()}
+    <div className="flex items-center gap-2">
+      {langs.map((l) => (
+        <button key={l} type="button" onClick={() => start(l)} disabled={!!loading}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md border border-border hover:bg-secondary transition disabled:opacity-50">
+          {loading === l ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FlaskConical className="w-3.5 h-3.5" />}
+          Tester{langs.length > 1 ? ` ${l.toUpperCase()}` : ''}
         </button>
       ))}
     </div>

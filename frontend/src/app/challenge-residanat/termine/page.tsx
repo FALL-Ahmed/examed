@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, ChevronRight, Clock, ListChecks } from 'lucide-react';
 import { examenBlancApi } from '@/lib/api';
 import {
-  Identity, Loading, Part, Participation, RC_EXAM_KEY, RC_HOME, RC_ID_KEY, Shell, TH as th,
+  Identity, Loading, Part, Participation, RC_EXAM_KEY, RC_HOME, RC_ID_KEY, RC_TEST_KEY, Shell, TH as th,
   fmtDay, fmtHour, fmtNote, formatDuration, note20, partName, rcApi, readJson,
 } from '../_lib';
 
@@ -25,12 +25,16 @@ export default function ChallengeTerminePage() {
   const [part, setPart] = useState<Part | null>(null);
   const [parts, setParts] = useState<Part[]>([]);
   const [status, setStatus] = useState<Record<string, Participation>>({});
+  const [isTest, setIsTest] = useState(false);
 
   useEffect(() => {
-    const exam = readJson<any>(RC_EXAM_KEY);
+    const test = new URLSearchParams(window.location.search).get('mode') === 'test';
+    setIsTest(test);
+    const exam = readJson<any>(test ? RC_TEST_KEY : RC_EXAM_KEY);
     const id = readJson<Identity>(RC_ID_KEY);
     if (!exam?.sessionId) { router.replace(RC_HOME); return; }
-    examenBlancApi.results(exam.sessionId).then((r) => setRes(r.data)).catch(() => router.replace(RC_HOME));
+    examenBlancApi.results(exam.sessionId).then((r) => setRes({ ...r.data, resultsAt: r.data.resultsAt ?? exam.resultsAt })).catch(() => router.replace(RC_HOME));
+    if (test) { setPart({ id: exam.examenBlancId, title: exam.title ?? '' } as Part); return; } // test admin : une seule épreuve, pas de suite
     rcApi.challenge().then((r) => {
       setParts(r.data.parts);
       setPart(r.data.parts.find((p: Part) => p.id === exam.examenBlancId) ?? null);
@@ -53,6 +57,7 @@ export default function ChallengeTerminePage() {
   return (
     <Shell>
       <div className="max-w-xl mx-auto pt-4 space-y-5">
+        {isTest && <p className="text-center text-xs font-black tracking-wide bg-amber-400 text-gray-900 rounded-full py-1">MODE TEST ADMIN — hors classement</p>}
         {/* Note */}
         <section className={card}>
           <CheckCircle2 className="w-12 h-12 mx-auto text-white" />
