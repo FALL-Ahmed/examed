@@ -47,15 +47,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="shortcut icon" href="/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <Script id="scroll-reset" strategy="beforeInteractive">{`if(typeof history!=='undefined')history.scrollRestoration='manual';`}</Script>
-      <Script src="https://www.googletagmanager.com/gtag/js?id=G-YJG9K3ZDT7" strategy="afterInteractive" />
-      <Script id="ga" strategy="afterInteractive">{`
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-YJG9K3ZDT7');
-      `}</Script>
       <body>
+        <Script id="scroll-reset" strategy="beforeInteractive">{`if(typeof history!=='undefined')history.scrollRestoration='manual';`}</Script>
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-YJG9K3ZDT7" strategy="afterInteractive" />
+        <Script id="ga" strategy="afterInteractive">{`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-YJG9K3ZDT7');
+        `}</Script>
         <ThemeProvider>
           <LanguageProvider>
             <UTMTracker />
