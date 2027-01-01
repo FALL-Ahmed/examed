@@ -37,6 +37,7 @@ interface Props {
   onNext: () => void;
   isLast?: boolean;
   isFavorited?: boolean;
+  hideFavorite?: boolean; // visiteur sans compte
   onFavoriteToggle?: (id: string, favorited: boolean) => void;
   savedAnswer?: { userAnswer: string; result: AnswerResult };
 }
@@ -67,7 +68,7 @@ const ROW_SELECTED: Record<string, string> = {
   E: 'border-rose-400 bg-rose-50 dark:bg-rose-900/30 dark:border-rose-500',
 };
 
-export function QuestionCard({ question, questionNumber, totalQuestions, onAnswer, onNext, isLast, isFavorited = false, onFavoriteToggle, savedAnswer }: Props) {
+export function QuestionCard({ question, questionNumber, totalQuestions, onAnswer, onNext, isLast, isFavorited = false, hideFavorite, onFavoriteToggle, savedAnswer }: Props) {
   const { lang } = useLang();
   const isAr = lang === 'ar';
   const displayLetter = (l: string) => isAr ? AR_LETTERS[l] ?? l : l;
@@ -196,14 +197,14 @@ export function QuestionCard({ question, questionNumber, totalQuestions, onAnswe
               </span>
             )}
           </div>
-          <button
+          {!hideFavorite && <button
             onClick={handleFavorite}
             disabled={favLoading}
             className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition hover:scale-110 disabled:opacity-50"
             title={favorited ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           >
             <Heart className={`w-5 h-5 transition-colors ${favorited ? 'fill-rose-500 text-rose-500' : 'text-gray-300 dark:text-gray-600 hover:text-rose-400'}`} />
-          </button>
+          </button>}
         </div>
         <p className="text-gray-800 dark:text-gray-100 font-medium leading-relaxed text-base">{question.text}</p>
         {question.imageUrl && (

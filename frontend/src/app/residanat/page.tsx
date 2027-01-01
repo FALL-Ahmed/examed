@@ -104,6 +104,10 @@ export default function ResidanatPage() {
                 style={{ background: 'linear-gradient(135deg,#0284c7,#0ea5e9)' }}>
                 {tr('Créer mon compte Résident', 'أنشئ حسابي كمقيم')} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
               </Link>
+              <Link href="/residanat/essai"
+                className="inline-flex items-center justify-center gap-2 bg-white text-sky-900 font-bold px-7 py-4 rounded-2xl text-sm hover:bg-sky-50 transition">
+                {tr('Essayer gratuitement', 'جرّب مجاناً')}
+              </Link>
               <a href="#programme" className="inline-flex items-center justify-center gap-2 text-white/75 font-semibold px-7 py-4 rounded-2xl text-sm border border-white/15 hover:bg-white/10 transition">
                 {tr('Voir le programme', 'عرض البرنامج')}
               </a>

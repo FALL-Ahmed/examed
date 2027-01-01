@@ -102,6 +102,7 @@ export const publicApi = {
   themes: (lang?: string, target?: string) => axios.get(`${API_URL}/themes/public`, { params: { ...(lang ? { lang } : {}), ...(target ? { target } : {}) } }),
   freePractice: (themeId: string, themeName: string, count: number, lang: string, subThemeId?: string) =>
     axios.get(`${API_URL}/questions/free-trial/practice`, { params: { themeId, themeName, count, lang, subThemeId } }),
+  residanatFree: () => axios.get(`${API_URL}/questions/free-trial/residanat`),
   freeSession: (lang: string) =>
     axios.get(`${API_URL}/questions/free-trial/free-session`, { params: { lang } }),
   // profile = 'resident' → comparaison avec les seuls résidents (classement séparé)

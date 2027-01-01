@@ -33,6 +33,12 @@ export class PublicQuestionsController {
     return this.questionsService.getFreePracticeQuestions(themeId, themeName, parseInt(count) || 10, lang, subThemeId);
   }
 
+  // Essai gratuit du Résidanat : chapitres ouverts sans compte
+  @Get('residanat')
+  getResidanatFree() {
+    return this.questionsService.getResidanatFree();
+  }
+
   // Session gratuite fixe pour SAGE_FEMME (40 questions, mêmes pour tout le monde)
   @Get('free-session')
   getFreeSession(@Query('lang') lang: string) {

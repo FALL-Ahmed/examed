@@ -6,6 +6,24 @@ import { professionToTarget, residentThemeGuard } from '../common/utils/professi
 
 const FREE_DAILY_LIMIT = 3;
 
+/**
+ * Essai gratuit du Résidanat (sans compte) : chapitres ouverts, par ordre de module → numéros officiels.
+ * 1 : Électrophysiologie cardiaque ; 2 : toute la cardiologie ; 3 : toute la chirurgie digestive et viscérale.
+ */
+const RESIDENT_FREE_CHAPTERS: Record<number, number[]> = {
+  1: [1],
+  2: [1, 2, 3, 4, 5, 6, 7, 8],
+  3: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16],
+};
+const RESIDENT_FREE_SUBTHEMES = Object.entries(RESIDENT_FREE_CHAPTERS).map(([themeOrder, orders]) => ({
+  order: { in: orders }, theme: { target: 'RESIDENT', order: Number(themeOrder), isPublished: true },
+}));
+// Routes publiques : jamais de contenu Résidanat payant, même en connaissant l'identifiant d'un chapitre
+const PUBLIC_QUESTION_GUARD = { OR: [
+  { subTheme: { theme: { target: { not: 'RESIDENT' } } } },
+  ...RESIDENT_FREE_SUBTHEMES.map((subTheme) => ({ subTheme })),
+] };
+
 export type QuestionPool = 'new' | 'old' | 'mixed';
 
 @Injectable()
@@ -194,9 +212,31 @@ export class QuestionsService {
     return shuffled.slice(0, opts.count);
   }
 
+  /** Chapitres du Résidanat ouverts à l'essai gratuit, et taille du programme complet */
+  async getResidanatFree() {
+    const themes = await this.prisma.theme.findMany({
+      where: { target: 'RESIDENT', language: 'FR', isPublished: true },
+      orderBy: { order: 'asc' },
+      select: {
+        id: true, name: true, order: true,
+        subThemes: { orderBy: { order: 'asc' }, select: { id: true, name: true, order: true, _count: { select: { questions: { where: { isActive: true } } } } } },
+      },
+    });
+    const all = themes.flatMap((t) => t.subThemes);
+    return {
+      totalChapters: all.length,
+      totalQuestions: all.reduce((n, s) => n + s._count.questions, 0),
+      modules: themes.map((t) => ({
+        id: t.id, name: t.name, order: t.order,
+        chapters: t.subThemes.filter((s) => RESIDENT_FREE_CHAPTERS[t.order]?.includes(s.order))
+          .map((s) => ({ id: s.id, name: s.name, order: s.order, questions: s._count.questions })),
+      })).filter((t) => t.chapters.length),
+    };
+  }
+
   async getFreePracticeQuestions(themeId: string, themeName: string, count: number, lang: string, subThemeId?: string) {
     const langUp = (lang || 'fr').toUpperCase();
-    const where: any = { isActive: true };
+    const where: any = { isActive: true, AND: [PUBLIC_QUESTION_GUARD] };
 
     if (subThemeId) {
       where.subThemeId = subThemeId;
