@@ -108,9 +108,6 @@ export default function ResidanatPage() {
                 className="inline-flex items-center justify-center gap-2 bg-white text-sky-900 font-bold px-7 py-4 rounded-2xl text-sm hover:bg-sky-50 transition">
                 {tr('Essayer gratuitement', 'جرّب مجاناً')}
               </Link>
-              <a href="#programme" className="inline-flex items-center justify-center gap-2 text-white/75 font-semibold px-7 py-4 rounded-2xl text-sm border border-white/15 hover:bg-white/10 transition">
-                {tr('Voir le programme', 'عرض البرنامج')}
-              </a>
             </div>
             <div className="flex flex-wrap gap-8 mt-12 pt-10 border-t border-white/10">
               {[

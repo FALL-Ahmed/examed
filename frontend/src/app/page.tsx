@@ -47,11 +47,6 @@ export default function LandingPage() {
     { type: 'chat', src: '/images/testimonials-chat/t6.jpeg' },
   ] as const;
 
-  const FREE_CHAPTERS = [
-    { key: 'Paludisme',  name: lang === 'ar' ? 'الملاريا' : 'Paludisme' },
-    { key: 'Pédiatrie',  name: lang === 'ar' ? 'طب الأطفال' : 'Pédiatrie' },
-    { key: 'Lavage',     name: lang === 'ar' ? 'غسل اليدين' : 'Lavage des mains' },
-  ];
 
   useEffect(() => {
     settingsApi.features().then((r) => setResidanatOpen(r.data.residanatRegistrationEnabled !== false)).catch(() => {});
@@ -185,27 +180,6 @@ export default function LandingPage() {
                   <video src={v.src} controls playsInline preload="metadata" className="w-full aspect-video bg-gray-900" />
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Essai gratuit ── */}
-      <section className="py-16 px-4 sm:px-6 bg-violet-50 border-y border-violet-100">
-        <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-            {lang === 'ar' ? 'ابدأ بهذه الفصول المجانية' : 'Commencez par ces chapitres offerts'}
-          </h2>
-          <p className="text-gray-600 mt-2">
-            {lang === 'ar' ? '300 سؤالاً مجانياً — بدون بطاقة بنكية' : '300 QCM gratuits — sans carte bancaire'}
-          </p>
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {FREE_CHAPTERS.map((ch) => (
-              <Link key={ch.name} href={`/free-practice${lang === 'ar' ? '?lang=ar' : ''}`}
-                className="flex items-center justify-between gap-3 px-4 py-3 bg-white rounded-lg border border-gray-200 hover:border-violet-500 transition text-start">
-                <span className="font-semibold text-gray-900 text-sm">{ch.name}</span>
-                <span className="text-xs font-semibold text-violet-700">{lang === 'ar' ? 'مجاناً' : 'Gratuit'} →</span>
-              </Link>
             ))}
           </div>
         </div>
