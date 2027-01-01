@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { QuestionCard } from '@/components/QuestionCard';
 import { publicApi, settingsApi } from '@/lib/api';
@@ -13,8 +13,10 @@ import { useFrench } from '../../challenge-residanat/_lib';
 const REGISTER = '/register?concours=residanat';
 const SERIES = 20;
 
-type Chapter = { id: string; name: string; order: number; questions: number };
+type Chapter = { id: string; name: string; order: number; questions: number; free?: boolean };
 type Module = { id: string; name: string; order: number; chapters: Chapter[] };
+
+type Locked = { title: string; module: string; chapters: Chapter[] };
 
 const fmt = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');
 const norm = (s: string) => s.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean).sort().join(',');
@@ -30,6 +32,7 @@ export default function EssaiResidanatPage() {
   const [questions, setQuestions] = useState<any[]>([]);
   const [idx, setIdx] = useState(0);
   const [correct, setCorrect] = useState(0);
+  const [locked, setLocked] = useState<Locked | null>(null);
   const track = useRef<any>(null);
 
   useEffect(() => {
@@ -38,10 +41,21 @@ export default function EssaiResidanatPage() {
     publicApi.residanatFree().then((r) => setData(r.data)).catch(() => setError('Impossible de charger les chapitres. Vérifiez votre connexion et rechargez la page.'));
   }, [router]);
 
+  useEffect(() => {
+    if (!locked) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLocked(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [locked]);
+
+  // Tout le programme, disciplines ouvertes à l'essai en premier ; le reste est grisé avec un cadenas
   const disciplines = useMemo(() => (data?.modules ?? []).flatMap((m) =>
-    groupByDiscipline(m.order, m.chapters).map((g) => ({ key: `${m.id}:${g.name}`, module: m, name: g.name, chapters: g.subs }))), [data]);
-  const freeQ = disciplines.reduce((n, d) => n + d.chapters.reduce((a, c) => a + c.questions, 0), 0);
-  const freeC = disciplines.reduce((n, d) => n + d.chapters.length, 0);
+    groupByDiscipline(m.order, m.chapters).map((g) => ({
+      key: `${m.id}:${g.name}`, module: m, name: g.name, chapters: g.subs, freeCount: g.subs.filter((c) => c.free).length,
+    }))).sort((a, b) => Number(b.freeCount > 0) - Number(a.freeCount > 0)), [data]);
+  const freeChapters = disciplines.flatMap((d) => d.chapters.filter((c) => c.free));
+  const freeQ = freeChapters.reduce((n, c) => n + c.questions, 0);
+  const freeC = freeChapters.length;
 
   const event = (eventType: string, extra?: any) => { if (track.current) publicApi.trackFreePracticeEvent({ ...track.current, eventType, ...extra }); };
 
@@ -77,6 +91,12 @@ export default function EssaiResidanatPage() {
       className="inline-flex w-full sm:w-auto items-center justify-center gap-2 h-12 px-6 rounded-md bg-sky-600 text-white text-sm font-bold hover:bg-sky-700 transition-colors duration-150">
       {label} <ArrowRight className="w-4 h-4" />
     </Link>
+  );
+
+  const premiumTag = (
+    <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <Lock className="w-3.5 h-3.5" /> Premium
+    </span>
   );
 
   return (
@@ -134,30 +154,35 @@ export default function EssaiResidanatPage() {
 
             <div className="mt-6 bg-card border border-border rounded-lg divide-y divide-border overflow-hidden">
               {disciplines.map((d) => {
-                const isOpen = open.has(d.key);
+                const isLocked = !d.freeCount;
+                const isOpen = !isLocked && open.has(d.key);
                 return (
                   <section key={d.key}>
-                    <button type="button" aria-expanded={isOpen}
-                      onClick={() => setOpen((p) => { const n = new Set(p); n.has(d.key) ? n.delete(d.key) : n.add(d.key); return n; })}
-                      className="w-full flex items-center gap-3 px-4 py-4 text-left hover:bg-secondary/40 transition-colors duration-150">
+                    <button type="button" aria-expanded={isLocked ? undefined : isOpen} aria-haspopup={isLocked ? 'dialog' : undefined}
+                      onClick={() => isLocked
+                        ? setLocked({ title: d.name, module: d.module.name, chapters: d.chapters })
+                        : setOpen((p) => { const n = new Set(p); n.has(d.key) ? n.delete(d.key) : n.add(d.key); return n; })}
+                      className={`w-full flex items-center gap-3 px-4 py-4 text-left transition-colors duration-150 ${isLocked ? 'bg-secondary/50 hover:bg-secondary' : 'hover:bg-secondary/40'}`}>
                       <span className="flex-1 min-w-0">
                         <span className="block text-xs text-muted-foreground">{d.module.name}</span>
-                        <span className="block font-bold text-foreground">{d.name}</span>
+                        <span className={`block font-bold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>{d.name}</span>
                         <span className="block text-xs text-muted-foreground tabular-nums">
                           {d.chapters.length} chapitre{d.chapters.length > 1 ? 's' : ''} · {fmt(d.chapters.reduce((n, c) => n + c.questions, 0))} questions
+                          {d.freeCount > 0 && d.freeCount < d.chapters.length && ` · ${d.freeCount} gratuit${d.freeCount > 1 ? 's' : ''}`}
                         </span>
                       </span>
-                      <ChevronDown className={`w-4 h-4 flex-shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />
+                      {isLocked ? premiumTag : <ChevronDown className={`w-4 h-4 flex-shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`} />}
                     </button>
                     {isOpen && (
                       <ul className="border-t border-border">
                         {d.chapters.map((c) => (
                           <li key={c.id} className="border-b border-border/50 last:border-b-0">
-                            <button type="button" onClick={() => start(d.module, c)} disabled={!!starting}
-                              className="w-full flex items-center gap-3 px-4 min-h-[48px] py-2 text-left hover:bg-secondary/40 transition-colors duration-150 disabled:opacity-60">
+                            <button type="button" disabled={!!starting} aria-haspopup={c.free ? undefined : 'dialog'}
+                              onClick={() => c.free ? start(d.module, c) : setLocked({ title: c.name, module: d.name, chapters: [] })}
+                              className={`w-full flex items-center gap-3 px-4 min-h-[48px] py-2 text-left transition-colors duration-150 disabled:opacity-60 ${c.free ? 'hover:bg-secondary/40' : 'bg-secondary/50 hover:bg-secondary'}`}>
                               <span className="w-6 text-xs tabular-nums text-muted-foreground">{String(c.order).padStart(2, '0')}</span>
-                              <span className="flex-1 min-w-0 text-sm text-foreground">{c.name}</span>
-                              {starting === c.id
+                              <span className={`flex-1 min-w-0 text-sm ${c.free ? 'text-foreground' : 'text-muted-foreground'}`}>{c.name}</span>
+                              {!c.free ? premiumTag : starting === c.id
                                 ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                                 : <span className="flex-shrink-0 text-sm font-semibold text-sky-700">Commencer</span>}
                             </button>
@@ -175,6 +200,37 @@ export default function EssaiResidanatPage() {
           </>
         )}
       </main>
+
+      {locked && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setLocked(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="locked-title" onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm max-h-[85vh] flex flex-col bg-card border border-border rounded-lg p-5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Lock className="w-3.5 h-3.5" /> Réservé aux abonnés Premium</p>
+            <h2 id="locked-title" className="mt-2 text-lg font-bold text-foreground">{locked.title}</h2>
+            <p className="text-xs text-muted-foreground">{locked.module}</p>
+            {locked.chapters.length > 0 && (
+              <ul className="mt-4 min-h-0 overflow-y-auto border-y border-border divide-y divide-border/50">
+                {locked.chapters.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 py-2 text-sm text-muted-foreground">
+                    <span className="flex-1 min-w-0">{c.name}</span>
+                    <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {data && (
+              <p className="mt-4 text-sm leading-relaxed text-foreground">
+                Passez Premium pour ouvrir les {data.totalChapters} chapitres du programme et leurs {fmt(data.totalQuestions)} questions corrigées.
+              </p>
+            )}
+            <Link href={REGISTER} autoFocus onClick={() => event('cta_click')}
+              className="mt-4 flex items-center justify-center gap-2 h-12 flex-shrink-0 rounded-md bg-sky-600 text-white text-sm font-bold hover:bg-sky-700 transition-colors duration-150">
+              Passer Premium <ArrowRight className="w-4 h-4" />
+            </Link>
+            <button type="button" onClick={() => setLocked(null)} className="mt-1 h-11 flex-shrink-0 text-sm text-muted-foreground hover:text-foreground">Continuer l&apos;essai gratuit</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -212,7 +212,7 @@ export class QuestionsService {
     return shuffled.slice(0, opts.count);
   }
 
-  /** Chapitres du Résidanat ouverts à l'essai gratuit, et taille du programme complet */
+  /** Programme complet du Résidanat pour l'essai gratuit : `free` = chapitre ouvert, les autres sont affichés verrouillés */
   async getResidanatFree() {
     const themes = await this.prisma.theme.findMany({
       where: { target: 'RESIDENT', language: 'FR', isPublished: true },
@@ -228,9 +228,11 @@ export class QuestionsService {
       totalQuestions: all.reduce((n, s) => n + s._count.questions, 0),
       modules: themes.map((t) => ({
         id: t.id, name: t.name, order: t.order,
-        chapters: t.subThemes.filter((s) => RESIDENT_FREE_CHAPTERS[t.order]?.includes(s.order))
-          .map((s) => ({ id: s.id, name: s.name, order: s.order, questions: s._count.questions })),
-      })).filter((t) => t.chapters.length),
+        chapters: t.subThemes.map((s) => ({
+          id: s.id, name: s.name, order: s.order, questions: s._count.questions,
+          free: !!RESIDENT_FREE_CHAPTERS[t.order]?.includes(s.order),
+        })),
+      })),
     };
   }
 
